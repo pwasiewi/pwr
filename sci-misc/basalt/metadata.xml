@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+  <longdescription>
+    Inference engine for large language models on an NVIDIA Blackwell card
+    (compute capability 12.0), a fork of Strata. A model is one .basalt
+    file; the experts of a mixture-of-experts model that do not fit in VRAM
+    stay in system RAM. The C++ and CUDA engine is driven by a Python
+    server with OpenAI and Anthropic compatible APIs. Installed under
+    /opt/basalt in the layout of upstream's release archive, because the
+    programs look for the server and the expert profiles beside themselves.
+  </longdescription>
+  <use>
+    <flag name="deepseek41">Build the DeepSeek-V4.1-Flash model (the longest part of a full build)</flag>
+    <flag name="ernie55">Build the ERNIE-5.5-Flash model</flag>
+    <flag name="gemma4">Build the Gemma 4 models (12B, 26B A4B, 31B)</flag>
+    <flag name="glm5next">Build the GLM-5.3-Flash model</flag>
+    <flag name="hy4flash">Build the Hy4-flash model</flag>
+    <flag name="inkling2">Build the Inkling 2 Mini model</flag>
+    <flag name="qwen35">Build the Qwen3.8-27B model</flag>
+    <flag name="qwen35moe">Build the Qwen3.6-35B-A3B model</flag>
+    <flag name="qwen4exp">Build the Qwen3.8-Flash-Next model</flag>
+  </use>
+  <upstream>
+    <remote-id type="github">jesdga95/basalt</remote-id>
+  </upstream>
+</pkgmetadata>
