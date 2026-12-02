@@ -54,3 +54,7 @@ Origin: every patch was written by AI agents (Claude); see the header of each pa
 -r13 (2026-11-25): base moved to upstream master 278020458 (nine commits, bin/ shell helpers only).
 All files of this directory and both ../portage-bdf046b03-*.patch apply to it unchanged with
 patch -p1 -F0, so -r13 uses them from here (PATCH_BASE="bdf046b03" in the ebuild).
+
+-r14 (2026-11-29): base moved to upstream master 05dfbf9f4 (18 more commits: bin/ shell helpers, NEWS
+fragments, cache/sql_template.py and get_matches() removed, portage/__init__.py asyncio import). All files
+of this directory and both ../portage-bdf046b03-*.patch still apply unchanged with patch -p1 -F0.
