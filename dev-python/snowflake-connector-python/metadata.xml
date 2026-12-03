@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<longdescription lang="en">
+	Native Python connector for Snowflake (PEP 249 DB-API), used by the
+	dbt-snowflake adapter and by scripts that query Snowflake directly.
+	</longdescription>
+	<use>
+		<flag name="arrow">Build the bundled nanoarrow result iterator (Cython/C++) so query results use the Arrow format; without it the connector falls back to JSON result sets</flag>
+	</use>
+	<upstream>
+		<remote-id type="github">snowflakedb/snowflake-connector-python</remote-id>
+		<remote-id type="pypi">snowflake-connector-python</remote-id>
+	</upstream>
+</pkgmetadata>
