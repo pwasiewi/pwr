@@ -1,0 +1,831 @@
+emerge --pretend: helper processes read the installed packages' ebuild data
+
+New module portage.dbapi._prefetch. While FakeVartree loads the installed
+packages, two forked helper processes run portdbapi.cp_list() and look up the
+validated metadata cache entries for every installed category/name, read-only,
+with Portage's own code. portdbapi takes a result only from a helper that has
+exited with status 0, validates each entry again, and goes the unchanged path
+for anything else. Off unless _prefetch.enabled is set, which only the
+--pretend shortcut path of emerge does. PORTAGE_PREFETCH=0 turns it off,
+PORTAGE_PREFETCH_VERIFY=1 recomputes and compares every result taken.
+
+Origin: agent run "emerge-fast" stage 6, candidate r01/c1 (2026-12-03),
+restructured by hand the same day: the code moved out of porttree.py into its
+own module, the switch moved to --pretend only, and the candidate's three
+small read shortcuts (_scan_cat, flat_hash, checksum: -0.3 % together, inside
+the noise) were left out. Measured on portage-9999-r14 before the
+restructuring: -4.0 % alone, -7.4 % together with the huge-arena patch.
+Applies after portage-bdf046b03-pretend-huge-arenas.patch (one shared hunk
+context in lib/_emerge/main.py).
+
+diff -ruN a/lib/_emerge/depgraph.py b/lib/_emerge/depgraph.py
+--- a/lib/_emerge/depgraph.py	2026-12-03 13:52:21.848810280 +0100
++++ b/lib/_emerge/depgraph.py	2026-12-03 13:53:44.555113839 +0100
+@@ -15301,6 +15301,14 @@
+         return (success, mydepgraph, favorites)
+     finally:
+         gc.set_threshold(*gc_threshold)
++        # What helper processes read for this calculation
++        # (portage.dbapi._prefetch) is not used after it.
++        for root_trees in trees.values():
++            try:
++                prefetch_drop = root_trees["porttree"].dbapi._prefetch_drop
++            except (AttributeError, KeyError):
++                continue
++            prefetch_drop()
+         if spinner is not None and spinner.end_notice():
+             _show_resolution_report(start_time, backtracked, max_retries)
+ 
+diff -ruN a/lib/_emerge/FakeVartree.py b/lib/_emerge/FakeVartree.py
+--- a/lib/_emerge/FakeVartree.py	2026-11-28 18:10:12.000000000 +0100
++++ b/lib/_emerge/FakeVartree.py	2026-12-03 13:54:13.678495109 +0100
+@@ -6,6 +6,7 @@
+ 
+ import portage
+ from portage.const import VDB_PATH
++from portage.dbapi import _prefetch
+ from portage.dbapi.vartree import vartree
+ from portage.dep._slot_operator import find_built_slot_operator_atoms
+ from portage.eapi import _get_eapi_attrs
+@@ -330,6 +331,13 @@
+         current_cpv_set = frozenset(real_vardb.cpv_all())
+         pkg_vardb = self.dbapi
+ 
++        # While the installed packages are loaded below, helper processes
++        # read what the resolver is going to ask the ebuild repositories
++        # about them. Only where emerge --pretend has switched it on, and
++        # only on the first load.
++        if _prefetch.enabled and not pkg_vardb:
++            _prefetch.start(self._portdb, {cpv.cp for cpv in current_cpv_set})
++
+         # Remove any packages that have been uninstalled.
+         for pkg in list(pkg_vardb):
+             if pkg.cpv not in current_cpv_set:
+diff -ruN a/lib/_emerge/main.py b/lib/_emerge/main.py
+--- a/lib/_emerge/main.py	2026-12-03 13:57:16.486184795 +0100
++++ b/lib/_emerge/main.py	2026-12-03 13:53:44.557409643 +0100
+@@ -1559,6 +1559,11 @@
+         _pretend_disable_gc()
+         # See _pretend_huge_arenas().
+         _pretend_huge_arenas()
++        # See portage.dbapi._prefetch: helper processes read the ebuild
++        # lists and cache entries of the installed packages' ebuilds.
++        from portage.dbapi import _prefetch
++
++        _prefetch.enabled = True
+ 
+     try:
+         retval = run_action(emerge_config)
+diff -ruN a/lib/portage/dbapi/meson.build b/lib/portage/dbapi/meson.build
+--- a/lib/portage/dbapi/meson.build	2026-11-28 18:10:12.000000000 +0100
++++ b/lib/portage/dbapi/meson.build	2026-12-03 13:53:44.557915366 +0100
+@@ -11,6 +11,7 @@
+         'virtual.py',
+         '_ContentsCaseSensitivityManager.py',
+         '_MergeProcess.py',
++        '_prefetch.py',
+         '_SyncfsProcess.py',
+         '_expand_new_virt.py',
+         '_similar_name_search.py',
+diff -ruN a/lib/portage/dbapi/porttree.py b/lib/portage/dbapi/porttree.py
+--- a/lib/portage/dbapi/porttree.py	2026-12-03 13:52:21.834469361 +0100
++++ b/lib/portage/dbapi/porttree.py	2026-12-03 13:54:13.677896211 +0100
+@@ -24,6 +24,7 @@
+ from portage.cache.cache_errors import CacheError
+ from portage.cache.mappings import Mapping
+ from portage.dbapi import dbapi
++from portage.dbapi import _prefetch
+ from portage.exception import (
+     FileNotFound,
+     InvalidAtom,
+@@ -314,12 +315,16 @@
+         self._aux_cache = {}
+         self._better_cache = None
+         self._broken_ebuilds = set()
++        # Results of helper processes, see portage.dbapi._prefetch.
++        self._prefetch = None
+ 
+     def __getstate__(self):
+         state = self.__dict__.copy()
+         # These attributes are not picklable, so they are automatically
+         # regenerated after unpickling.
+         state["_doebuild_settings_lock"] = None
++        # The helper processes and their results belong to this process.
++        state["_prefetch"] = None
+         return state
+ 
+     def __setstate__(self, state):
+@@ -694,7 +699,16 @@
+         if not myebuild:
+             return None
+ 
+-        mydata, ebuild_hash = self._pull_valid_cache(mycpv, myebuild, mylocation)
++        # See portage.dbapi._prefetch.
++        prefetched = None
++        if self._prefetch is not None:
++            prefetched = self._prefetch.entry(mycpv, mylist, myebuild, mylocation)
++        if prefetched is not None:
++            mydata, ebuild_hash = prefetched
++        else:
++            mydata, ebuild_hash = self._pull_valid_cache(
++                mycpv, myebuild, mylocation
++            )
+         if mydata is None:
+             return None
+ 
+@@ -1219,6 +1233,21 @@
+                 # profile (due to differences in _get_implicit_iuse).
+                 self.xcache["match-all"][(mycp, mycp)] = cachelist
+                 return cachelist[:]
++            prefetch = self._prefetch
++            if prefetch is not None:
++                # The list that the statements below build, as a helper
++                # process built it with these same statements (see
++                # portage.dbapi._prefetch): the same _pkg_str arguments in
++                # the same order.
++                pairs = prefetch.cp_list(mycp)
++                if pairs is not None:
++                    mylist = [_pkg_str(cpv, db=self, repo=repo) for cpv, repo in pairs]
++                    if _prefetch._verify:
++                        prefetch.verify_cp_list(mycp, mylist)
++                    cachelist = mylist[:]
++                    self.xcache["cp-list"][mycp] = cachelist
++                    self.xcache["match-all"][(mycp, mycp)] = cachelist
++                    return mylist
+         mysplit = mycp.split("/")
+         invalid_category = mysplit[0] not in self._categories
+         # Process repos in ascending order by repo.priority, so that
+@@ -1322,6 +1351,13 @@
+         self._aux_cache = {}
+         self._better_cache = None
+         self.frozen = 0
++        # Prefetched results belong to the frozen state.
++        self._prefetch_drop()
++
++    def _prefetch_drop(self):
++        """Forget the results of helper processes (portage.dbapi._prefetch)."""
++        if self._prefetch is not None:
++            self._prefetch.drop()
+ 
+     def xmatch(
+         self,
+diff -ruN a/lib/portage/dbapi/_prefetch.py b/lib/portage/dbapi/_prefetch.py
+--- a/lib/portage/dbapi/_prefetch.py	1970-01-01 01:00:00.000000000 +0100
++++ b/lib/portage/dbapi/_prefetch.py	2026-12-03 13:54:13.677241046 +0100
+@@ -0,0 +1,479 @@
++# Copyright 2026 Gentoo Authors
++# Distributed under the terms of the GNU General Public License v2
++
++"""
++Parallel loading of what a dependency calculation is going to ask an ebuild
++repository about the installed packages.
++
++While emerge loads the installed packages, forked helper processes run
++portdbapi.cp_list() for every installed category/name and look up the
++validated metadata cache entry of every ebuild in those lists, with
++Portage's own code and read-only. The parent takes results only from a
++helper that has exited with status 0, and never waits for one.
++
++What is taken from a helper:
++
++- cp_list(): the (cpv string, repository name) pairs of its result, in
++  order. portdbapi.cp_list() rebuilds the list from them with the same
++  _pkg_str() calls that it makes itself.
++- The metadata cache: which cache holds the valid entry, that entry as the
++  cache's __getitem__ returned it (after the EAPI default), and the mtime
++  and md5 of the ebuild. The parent runs the same validate_entry() on it
++  against its own eclass data, which also puts the parent's eclass objects
++  into the entry, exactly like portdbapi._pull_valid_cache() does. If that
++  fails, _pull_valid_cache() runs.
++
++Anything that would print a message, has no valid cache entry, or was not
++predicted goes the unchanged path in portdbapi.
++
++Nothing is started unless ``enabled`` has been set, which only emerge
++--pretend does (_emerge.main), and then only for a frozen portdbapi of
++Portage's own programs, in a process without other threads, on a system
++with at least two usable CPUs.
++
++Switches (environment): PORTAGE_PREFETCH=0 turns it off, PORTAGE_PREFETCH=N
++uses N helpers (default: 2, or 1 with two or three CPUs).
++PORTAGE_PREFETCH_VERIFY=1 is the lock-step mode: every result taken from a
++helper is computed again the normal way and compared, AssertionError on a
++difference, and a count is printed at exit.
++"""
++
++__all__ = ["enabled", "start"]
++
++import os
++import struct
++import sys
++import threading
++import time
++from pickle import HIGHEST_PROTOCOL, dumps as _pickle_dumps, loads as _pickle_loads
++
++import portage
++from portage import eapi_is_supported
++from portage.eclass_cache import hashed_path
++
++#: Set by _emerge.main for emerge --pretend. Nothing is started while False.
++enabled = False
++
++# Number of helpers; None means the default.
++_helpers = None
++# Seconds after which results of the helpers are not used any more.
++_MAX_AGE = 300
++# Keys that portdbapi._aux_get_return() sets itself.
++_RETURN_KEYS = frozenset(["INHERITED", "_mtime_", "repository"])
++_RECORD_HEADER = struct.Struct("<II")
++
++_verify = os.environ.get("PORTAGE_PREFETCH_VERIFY") == "1"
++_verify_count = [0, 0]
++if _verify:
++    import atexit
++
++    atexit.register(
++        lambda: _verify_count != [0, 0]
++        and print("prefetch verified: %d entries, %d cp_list" % tuple(_verify_count))
++    )
++try:
++    if os.environ.get("PORTAGE_PREFETCH"):
++        _helpers = int(os.environ["PORTAGE_PREFETCH"])
++except ValueError:
++    pass
++
++
++def _single_threaded():
++    """No fork() beside other threads: one of them could hold a lock that
++    the child process then waits for."""
++    return threading.active_count() == 1
++
++
++def _auxdbs(portdb, repo_path):
++    """The caches that portdbapi._pull_valid_cache() consults, in its order."""
++    auxdbs = []
++    pregen_auxdb = portdb._pregen_auxdb.get(repo_path)
++    if pregen_auxdb is not None:
++        auxdbs.append(pregen_auxdb)
++    ro_auxdb = portdb._ro_auxdb.get(repo_path)
++    if ro_auxdb is not None:
++        auxdbs.append(ro_auxdb)
++    auxdbs.append(portdb.auxdb[repo_path])
++    return auxdbs
++
++
++def start(portdb, cps):
++    """
++    Start the helpers for the given category/names and attach the Prefetch
++    object to portdb (portdb._prefetch). Called once per load of the
++    installed packages, by FakeVartree._sync(). Does nothing when the
++    conditions of the module docstring are not met.
++    """
++    if (
++        not enabled
++        # Not a portdbapi (no such attribute), or already started.
++        or getattr(portdb, "_prefetch", False) is not None
++        or not portdb.frozen
++        or not cps
++        # Only for portage's own programs: a program that merely uses the
++        # API is not given child processes.
++        or not portage._internal_caller
++    ):
++        return
++    nproc = _helpers
++    if nproc is None:
++        try:
++            nproc = min(2, len(os.sched_getaffinity(0)) // 2)
++        except (AttributeError, OSError):
++            return
++    if (
++        nproc < 1
++        or not hasattr(os, "memfd_create")
++        or not hasattr(os, "fork")
++        or not _single_threaded()
++    ):
++        return
++    cps = sorted(cps)
++    workers = []
++    try:
++        for i in range(nproc):
++            fd = os.memfd_create("portage-prefetch")
++            try:
++                pid = os.fork()
++            except OSError:
++                os.close(fd)
++                raise
++            if pid == 0:
++                status = 1
++                try:
++                    _worker(portdb, cps[i::nproc], fd)
++                    status = 0
++                except BaseException:
++                    pass
++                finally:
++                    os._exit(status)
++            workers.append((pid, fd))
++    except OSError:
++        pass
++    # Assigned after the forks: a helper's own portdb has no Prefetch.
++    portdb._prefetch = Prefetch(portdb, workers)
++
++
++def _pull_readonly(portdb, cpv):
++    """
++    For a cpv from cp_list(): what portdbapi._aux_get_no_wait() and
++    _pull_valid_cache() find for it, without any of their side effects, as
++    (ebuild path, index of the cache with the valid entry, entry, attributes
++    of the ebuild's hashed_path); None if this cannot be told without a side
++    effect or there is no valid entry.
++    """
++    mytree = portdb.treemap.get(cpv.repo)
++    if mytree is None:
++        return None
++    if len(portdb.porttrees) == 1 and mytree == portdb.porttrees[0]:
++        mytree = None
++    myebuild, mylocation = portdb.findname2(cpv, mytree)
++    if not myebuild:
++        return None
++    ebuild_hash = hashed_path(myebuild)
++    ebuild_hash.mtime
++    eclass_db = portdb.repositories.get_repo_for_location(mylocation).eclass_db
++    for index, auxdb in enumerate(_auxdbs(portdb, mylocation)):
++        try:
++            metadata = auxdb[cpv]
++        except KeyError:
++            continue
++        # A CacheError (the parent would delete the entry) ends in the
++        # caller, which then leaves this cpv out.
++        eapi = metadata.get("EAPI", "").strip()
++        if not eapi:
++            eapi = "0"
++            metadata["EAPI"] = eapi
++        if not eapi_is_supported(eapi):
++            continue
++        eclasses = metadata.get("_eclasses_")
++        if auxdb.validate_entry(metadata, ebuild_hash, eclass_db):
++            # As __getitem__ returned it: the parent validates again.
++            metadata["_eclasses_"] = eclasses
++            return (myebuild, index, metadata, dict(ebuild_hash.__dict__))
++    return None
++
++
++def _worker(portdb, cps, fd):
++    """The body of a helper process. Read-only; never returns results for
++    anything that would print a message."""
++    import portage.util
++
++    # Nothing that this process inherited is shared with the parent from
++    # here on: not the lock files, not the event loop.
++    os.closerange(3, fd)
++    os.closerange(fd + 1, 1 << 16)
++    # Whatever this process prints goes to a memory file of its own, and
++    # whoever printed something is left out (see below). That includes text
++    # which the parent had not flushed yet when it forked; the parent still
++    # has it.
++    outfd = os.memfd_create("portage-prefetch-output")
++    os.dup2(outfd, 1)
++    os.dup2(outfd, 2)
++
++    def printed():
++        for f in (sys.stdout, sys.stderr):
++            try:
++                f.flush()
++            except Exception:
++                pass
++        return os.fstat(outfd).st_size
++
++    def write(data):
++        data = memoryview(data)
++        while data:
++            data = data[os.write(fd, data) :]
++
++    printed_before = printed()
++    messages = []
++    aux_cache_keys = portdb._aux_cache_keys
++
++    def writemsg(*args, **kwargs):
++        messages.append(None)
++
++    portage.util.writemsg = writemsg
++    portage.util.writemsg_level = writemsg
++    pack = _RECORD_HEADER.pack
++    chunks = []
++    size = 0
++    for cp in cps:
++        del messages[:]
++        blob = None
++        try:
++            mylist = portdb.cp_list(cp)
++            entries = {}
++            for cpv in mylist:
++                if messages:
++                    break
++                try:
++                    entry = _pull_readonly(portdb, cpv)
++                except Exception:
++                    continue
++                if entry is not None:
++                    myebuild, index, metadata, hash_attrs = entry
++                    # Only what _aux_get_return() can read for a request
++                    # that Prefetch.entry() serves.
++                    metadata = {
++                        k: v
++                        for k, v in metadata.items()
++                        if k in aux_cache_keys or k[:1] == "_" or k == "EAPI"
++                    }
++                    entries[myebuild] = (
++                        index,
++                        _pickle_dumps(metadata, HIGHEST_PROTOCOL),
++                        hash_attrs,
++                    )
++            blob = _pickle_dumps(
++                ([(str.__str__(cpv), cpv.repo) for cpv in mylist], entries),
++                HIGHEST_PROTOCOL,
++            )
++        except Exception:
++            blob = None
++        printed_now = printed()
++        if printed_now != printed_before:
++            # Something was printed for this category/name.
++            printed_before = printed_now
++            continue
++        if blob is None or messages:
++            continue
++        key = cp.encode("utf-8")
++        chunks.append(pack(len(key), len(blob)))
++        chunks.append(key)
++        chunks.append(blob)
++        size += len(blob)
++        if size > 1 << 20:
++            write(b"".join(chunks))
++            del chunks[:]
++            size = 0
++    if chunks:
++        write(b"".join(chunks))
++
++
++class Prefetch:
++    """The parent's side: the running helpers of one portdbapi and the
++    results taken over from those that have ended."""
++
++    __slots__ = ("_portdb", "_workers", "_records", "_deadline")
++
++    def __init__(self, portdb, workers):
++        self._portdb = portdb
++        self._workers = workers
++        # cp -> memoryview of a helper's record, later [pairs, entries]
++        self._records = {}
++        self._deadline = time.monotonic() + _MAX_AGE
++
++    def drop(self):
++        """Forget everything and detach from the portdbapi."""
++        for pid, fd in self._workers:
++            try:
++                os.close(fd)
++                os.waitpid(pid, os.WNOHANG)
++            except OSError:
++                pass
++        self._workers = ()
++        self._records = {}
++        if self._portdb._prefetch is self:
++            self._portdb._prefetch = None
++
++    def poll(self, block=False):
++        """Take over the results of the helpers that have ended (block: of
++        all helpers, waiting for them; only the lock-step mode waits)."""
++        unpack_from = _RECORD_HEADER.unpack_from
++        records = self._records
++        running = []
++        for pid, fd in self._workers:
++            try:
++                wpid, status = os.waitpid(pid, 0 if block else os.WNOHANG)
++            except OSError:
++                wpid, status = pid, 1
++            if wpid == 0:
++                running.append((pid, fd))
++                continue
++            try:
++                if status == 0:
++                    data = memoryview(os.pread(fd, os.fstat(fd).st_size, 0))
++                    pos = 0
++                    end = len(data)
++                    while pos < end:
++                        klen, blen = unpack_from(data, pos)
++                        pos += 8
++                        cp = str(data[pos : pos + klen], "utf-8")
++                        pos += klen
++                        records[cp] = data[pos : pos + blen]
++                        pos += blen
++            except Exception:
++                pass
++            finally:
++                os.close(fd)
++        self._workers = running
++
++    def _record(self, cp):
++        """[cp_list pairs or None, {ebuild path: entry}] for cp, or None."""
++        records = self._records
++        rec = records.get(cp)
++        if rec is None:
++            if not self._workers:
++                return None
++            self.poll(_verify)
++            rec = records.get(cp)
++            if rec is None:
++                return None
++        if rec.__class__ is memoryview:
++            if time.monotonic() > self._deadline:
++                # Not a dependency calculation any more: back to reading
++                # everything at the moment it is asked for.
++                self.drop()
++                return None
++            try:
++                rec = records[cp] = list(_pickle_loads(rec))
++            except Exception:
++                del records[cp]
++                return None
++        return rec
++
++    def cp_list(self, cp):
++        """
++        The (cpv string, repository name) pairs of portdbapi.cp_list(cp) in
++        order, as a helper found them, or None. They are handed out once.
++        """
++        rec = self._record(cp)
++        if rec is None:
++            return None
++        pairs = rec[0]
++        rec[0] = None
++        return pairs
++
++    def entry(self, mycpv, mylist, myebuild, mylocation):
++        """
++        For a request for keys that the helpers kept (the keys of
++        _aux_cache_keys, which is what the resolver asks for; repository,
++        _mtime_ and INHERITED are set by _aux_get_return() itself): the
++        (metadata, ebuild_hash) that portdbapi._pull_valid_cache(mycpv,
++        myebuild, mylocation) returns, restricted to the keys that
++        _aux_get_return() reads for such a request, from a helper's result.
++        None otherwise.
++        """
++        cp = getattr(mycpv, "cp", None)
++        if cp is None:
++            return None
++        portdb = self._portdb
++        aux_cache_keys = portdb._aux_cache_keys
++        for k in mylist:
++            if k not in aux_cache_keys and k not in _RETURN_KEYS:
++                return None
++        rec = self._record(cp)
++        if rec is None:
++            return None
++        entry = rec[1].pop(myebuild, None)
++        if entry is None:
++            return None
++        index, metadata, hash_attrs = entry
++        try:
++            metadata = _pickle_loads(metadata)
++        except Exception:
++            return None
++        ebuild_hash = hashed_path(myebuild)
++        ebuild_hash.__dict__.update(hash_attrs)
++        auxdbs = _auxdbs(portdb, mylocation)
++        eclass_db = portdb.repositories.get_repo_for_location(mylocation).eclass_db
++        if index >= len(auxdbs) or not auxdbs[index].validate_entry(
++            metadata, ebuild_hash, eclass_db
++        ):
++            return None
++        if _verify:
++            self._verify_entry(mycpv, myebuild, mylocation, metadata, ebuild_hash)
++        return (metadata, ebuild_hash)
++
++    # Lock-step mode -------------------------------------------------------
++
++    def _verify_entry(self, mycpv, myebuild, mylocation, metadata, ebuild_hash):
++        portdb = self._portdb
++        ref, ref_hash = portdb._pull_valid_cache(mycpv, myebuild, mylocation)
++        ref_hash.md5
++        _verify_count[0] += 1
++        keys = set(portdb._aux_cache_keys)
++        keys.update(k for k in (ref or ()) if k[:1] == "_")
++        keys.add("EAPI")
++        if (
++            ref is None
++            or [(k, v) for k, v in ref.items() if k in keys] != list(metadata.items())
++            or list(ref["_eclasses_"]) != list(metadata["_eclasses_"])
++            or any(
++                a is not b
++                for a, b in zip(
++                    ref["_eclasses_"].values(), metadata["_eclasses_"].values()
++                )
++            )
++            or ref_hash.__dict__ != ebuild_hash.__dict__
++            or [type(v) for k, v in ref.items() if k in keys]
++            != [type(v) for v in metadata.values()]
++        ):
++            raise AssertionError(f"prefetch: entry of {mycpv} differs")
++
++    def verify_cp_list(self, mycp, mylist):
++        """Lock-step check of a list that portdbapi.cp_list() built from
++        cp_list() of this object: compute it the normal way and compare."""
++        portdb = self._portdb
++        portdb._prefetch = None
++        cached = portdb.xcache["cp-list"].pop(mycp, None)
++        try:
++            ref = portdb.cp_list(mycp)
++        finally:
++            portdb._prefetch = self
++            portdb.xcache["cp-list"].pop(mycp, None)
++            portdb.xcache["match-all"].pop((mycp, mycp), None)
++        _verify_count[1] += 1
++        if (
++            cached is not None
++            or len(ref) != len(mylist)
++            or any(
++                str.__str__(a) != str.__str__(b)
++                or a.repo != b.repo
++                or a._db is not b._db
++                or type(a) is not type(b)
++                or a.cp != b.cp
++                or a.version != b.version
++                for a, b in zip(ref, mylist)
++            )
++        ):
++            raise AssertionError(f"prefetch: cp_list of {mycp} differs")
+diff -ruN a/lib/portage/tests/dbapi/meson.build b/lib/portage/tests/dbapi/meson.build
+--- a/lib/portage/tests/dbapi/meson.build	2026-11-28 18:10:12.000000000 +0100
++++ b/lib/portage/tests/dbapi/meson.build	2026-12-03 13:53:44.558026465 +0100
+@@ -8,6 +8,7 @@
+         'test_may_preserve_libs.py',
+         'test_owners.py',
+         'test_portdb_cache.py',
++        'test_portdb_prefetch.py',
+         'test_preserved_libs.py',
+         'test_prune_plib_registry.py',
+         'test_unmerge_phase_skip.py',
+diff -ruN a/lib/portage/tests/dbapi/test_portdb_prefetch.py b/lib/portage/tests/dbapi/test_portdb_prefetch.py
+--- a/lib/portage/tests/dbapi/test_portdb_prefetch.py	1970-01-01 01:00:00.000000000 +0100
++++ b/lib/portage/tests/dbapi/test_portdb_prefetch.py	2026-12-03 13:54:13.682058331 +0100
+@@ -0,0 +1,162 @@
++# Copyright 2026 Gentoo Authors
++# Distributed under the terms of the GNU General Public License v2
++
++# portage.dbapi._prefetch: what helper processes read must equal what
++# portdbapi reads itself.
++
++import os
++import time
++
++import portage
++from portage.dbapi import _prefetch
++from portage.tests import TestCase
++from portage.tests.resolver.ResolverPlayground import ResolverPlayground
++
++
++class PortdbPrefetchTestCase(TestCase):
++    def testPrefetchEqualsDirectRead(self):
++        ebuilds = {
++            "dev-libs/A-1": {"EAPI": "8", "SLOT": "0", "IUSE": "+x y"},
++            "dev-libs/A-2": {"EAPI": "8", "SLOT": "2", "RDEPEND": "dev-libs/B:="},
++            "dev-libs/B-1": {"EAPI": "7", "KEYWORDS": "~x86"},
++            "dev-libs/B-2": {"EAPI": "8", "DEPEND": "x? ( dev-libs/A )", "IUSE": "x"},
++            "dev-libs/C-1-r1": {"EAPI": "8"},
++            "app-misc/D-1.2.3_p4": {"EAPI": "8", "LICENSE": "|| ( GPL-2 MIT )"},
++            "dev-libs/A-3::other": {"EAPI": "8", "SLOT": "3"},
++            "dev-libs/E-1::other": {"EAPI": "8"},
++            "dev-libs/F-1": {"EAPI": "8"},
++        }
++        installed = {
++            "dev-libs/A-1": {"EAPI": "8"},
++            "dev-libs/B-1": {"EAPI": "7"},
++            "dev-libs/C-1-r1": {"EAPI": "8"},
++            "app-misc/D-1.2.3_p4": {"EAPI": "8"},
++            "dev-libs/E-1": {"EAPI": "8"},
++            "dev-libs/gone-1": {"EAPI": "8"},
++            "dev-libs/F-1": {"EAPI": "8"},
++        }
++        playground = ResolverPlayground(ebuilds=ebuilds, installed=installed)
++        saved = (
++            _prefetch.enabled,
++            _prefetch._helpers,
++            _prefetch._verify,
++            portage._internal_caller,
++            _prefetch._single_threaded,
++        )
++        # The test harness keeps a sleeping thread of its own (the gpg
++        # keepalive of conftest.py), which emerge does not have.
++        _prefetch._single_threaded = lambda: True
++        try:
++            portdb = playground.trees[playground.eroot]["porttree"].dbapi
++            cps = sorted({portage.cpv_getkey(cpv) for cpv in installed})
++            keys = list(portdb._aux_cache_keys)
++            # cp_list() prints a message for this one, so no helper may
++            # answer for dev-libs/F.
++            with open(
++                os.path.join(
++                    portdb.getRepositoryPath("test_repo"),
++                    "dev-libs",
++                    "F",
++                    "F-bogus.ebuild",
++                ),
++                "w",
++            ) as f:
++                f.write("EAPI=8\n")
++            quiet = [cp for cp in cps if cp != "dev-libs/F"]
++
++            def snapshot():
++                result = {}
++                for cp in cps:
++                    cp_list = portdb.cp_list(cp)
++                    result[cp] = [
++                        (str(cpv), cpv.repo, cpv.cp, cpv.version, cpv._db is portdb)
++                        for cpv in cp_list
++                    ]
++                    for cpv in cp_list:
++                        result[(str(cpv), cpv.repo)] = portdb.aux_get(
++                            cpv, keys, myrepo=cpv.repo
++                        )
++                        # A request with a key that the helpers drop.
++                        result[(str(cpv), cpv.repo, "all")] = portdb.aux_get(
++                            cpv, ["DESCRIPTION", "SLOT", "EAPI"], myrepo=cpv.repo
++                        )
++                return result
++
++            # Direct reads; the first pass also writes the cache entries.
++            portage._internal_caller = True
++            _prefetch.enabled = True
++            portdb.freeze()
++            snapshot()
++            portdb.melt()
++            portdb.freeze()
++            expected = snapshot()
++            portdb.melt()
++            self.assertEqual(len(expected["dev-libs/A"]), 3)
++
++            for helpers in (1, 2, 3):
++                _prefetch._helpers = helpers
++                _prefetch._verify = True
++                _prefetch._verify_count[:] = [0, 0]
++                portdb.freeze()
++                _prefetch.start(portdb, set(cps))
++                prefetch = portdb._prefetch
++                self.assertEqual(len(prefetch._workers), helpers)
++                deadline = time.monotonic() + 60
++                while prefetch._workers and time.monotonic() < deadline:
++                    time.sleep(0.01)
++                    prefetch.poll()
++                self.assertEqual(len(prefetch._workers), 0)
++                # Every predicted cp came back (one of them has no ebuilds),
++                # except the one with a message.
++                self.assertEqual(sorted(prefetch._records), quiet)
++                self.assertEqual(len(expected["dev-libs/F"]), 1)
++                self.assertEqual(expected["dev-libs/gone"], [])
++                self.assertEqual(snapshot(), expected)
++                # ... and the results of the helpers were the ones used
++                # (and compared with direct reads once more, in lock-step).
++                self.assertEqual(
++                    _prefetch._verify_count,
++                    [sum(len(expected[cp]) for cp in quiet), len(quiet)],
++                )
++                # A second request is served like before.
++                self.assertEqual(snapshot(), expected)
++                portdb.melt()
++                self.assertIsNone(portdb._prefetch)
++
++            # Not started unless switched on (the default), for API
++            # consumers, with no helpers, or thawed.
++            _prefetch._helpers = 2
++            _prefetch.enabled = False
++            portdb.freeze()
++            _prefetch.start(portdb, set(cps))
++            self.assertIsNone(portdb._prefetch)
++            _prefetch.enabled = True
++            portage._internal_caller = False
++            _prefetch.start(portdb, set(cps))
++            self.assertIsNone(portdb._prefetch)
++            portage._internal_caller = True
++            _prefetch._helpers = 0
++            _prefetch.start(portdb, set(cps))
++            self.assertIsNone(portdb._prefetch)
++            portdb.melt()
++            _prefetch._helpers = 2
++            _prefetch.start(portdb, set(cps))
++            self.assertIsNone(portdb._prefetch)
++            # ... or beside another thread.
++            if not saved[4]():
++                portdb.freeze()
++                _prefetch._single_threaded = saved[4]
++                _prefetch.start(portdb, set(cps))
++                self.assertIsNone(portdb._prefetch)
++                portdb.melt()
++            # ... or for something that is not a portdbapi.
++            _prefetch.start(object(), set(cps))
++        finally:
++            (
++                _prefetch.enabled,
++                _prefetch._helpers,
++                _prefetch._verify,
++                portage._internal_caller,
++                _prefetch._single_threaded,
++            ) = saved
++            playground.cleanup()

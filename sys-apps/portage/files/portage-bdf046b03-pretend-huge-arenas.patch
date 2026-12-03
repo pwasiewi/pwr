@@ -1,0 +1,408 @@
+emerge --pretend: lay out the heap so that transparent huge pages can back it
+
+New optional C module portage.util._hugearena. enable() replaces the arena
+allocator of CPython's small-object allocator (PyObject_SetArenaAllocator) by
+one that hands the 1 MiB arenas out of 2 MiB-aligned chunks of 32 MiB, and lets
+glibc's heap grow in large steps (mallopt). Only the placement of memory
+changes; the same objects are created in the same order. emerge calls it in
+the --pretend shortcut path (_pretend_shortcuts_wanted), next to the existing
+garbage-collector shortcut. Without the module, or where the kernel's
+transparent_hugepage/enabled is not "always", nothing changes.
+
+Origin: agent run "emerge-fast" stage 6, candidate r01/c2 (2026-12-03), the
+allocator part only; the candidate's rewrites in depgraph.py are left out.
+Measured on 05dfbf9f4 + series (portage-9999-r14), six-state sum of
+`emerge -p -uND @world`: -2.1 % (six alternated rounds), -4.4 % (five rounds
+of a second batch); same merge list, order and backtracking attempts.
+Applies after portage-bdf046b03-native-fastpaths.patch (src/meson.build).
+
+diff -ruN a/lib/_emerge/main.py b/lib/_emerge/main.py
+--- a/lib/_emerge/main.py	2026-12-03 13:52:21.771881431 +0100
++++ b/lib/_emerge/main.py	2026-12-03 13:57:16.486184795 +0100
+@@ -1301,6 +1301,30 @@
+         depgraph._pretend_gc_limit = depgraph._PRETEND_GC_LIMIT
+ 
+ 
++def _pretend_huge_arenas():
++    """
++    Let the kernel back the heap that this --pretend process is
++    about to build (250-500 MiB of package and graph objects) with
++    transparent huge pages, where the optional C module is installed and
++    the kernel offers them (transparent_hugepage/enabled = always; the
++    module does not ask for them by madvise). See portage/util/_hugearena
++    (C source): only the placement of memory changes, so that a 2 MiB page
++    fits: the arenas of CPython's small-object allocator are laid out in
++    aligned chunks, and glibc's heap grows in large steps. The same
++    objects are created in the same order; without the module, or without
++    huge pages, the same heap is built from 4 KiB pages (about 120,000
++    page faults instead of 4,000 on a 29-attempt resolve). Nothing that is
++    computed or printed depends on it: object addresses already differ
++    from one run to the next. Same scope as _pretend_disable_gc(): a
++    process that resolves, prints and exits.
++    """
++    try:
++        from portage.util import _hugearena
++    except ImportError:
++        return
++    _hugearena.enable()
++
++
+ # Set while the interpreter runs the exit hook below.
+ _pretend_fast_exit_running = False
+ 
+@@ -1533,6 +1557,8 @@
+     )
+     if pretend_shortcuts:
+         _pretend_disable_gc()
++        # See _pretend_huge_arenas().
++        _pretend_huge_arenas()
+ 
+     try:
+         retval = run_action(emerge_config)
+diff -ruN a/lib/portage/tests/util/meson.build b/lib/portage/tests/util/meson.build
+--- a/lib/portage/tests/util/meson.build	2026-12-03 13:52:21.855858222 +0100
++++ b/lib/portage/tests/util/meson.build	2026-12-03 13:57:16.470383760 +0100
+@@ -9,6 +9,7 @@
+         'test_getconfig.py',
+         'test_grabdict.py',
+         'test_hashbase.py',
++        'test_hugearena.py',
+         'test_install_mask.py',
+         'test_manifest.py',
+         'test_mtimedb.py',
+diff -ruN a/lib/portage/tests/util/test_hugearena.py b/lib/portage/tests/util/test_hugearena.py
+--- a/lib/portage/tests/util/test_hugearena.py	1970-01-01 01:00:00.000000000 +0100
++++ b/lib/portage/tests/util/test_hugearena.py	2026-12-03 13:57:16.471383769 +0100
+@@ -0,0 +1,88 @@
++# Copyright 2026 Gentoo Authors
++# Distributed under the terms of the GNU General Public License v2
++
++"""
++portage.util._hugearena only changes where CPython's small-object
++allocator (and glibc's heap) put new memory. A program must compute exactly
++what it computes without the module. Each case runs the same allocation-heavy
++workload in two fresh interpreters, one that calls enable() first and one
++that does not (the pure-Python fallback: nothing is replaced), and compares
++everything the workload returns. The second interpreter is needed because
++the replacement cannot be undone in a running process.
++"""
++
++import json
++import subprocess
++import sys
++
++import pytest
++
++try:
++    from portage.util import _hugearena
++except ImportError:
++    _hugearena = None
++
++pytestmark = pytest.mark.skipif(
++    _hugearena is None, reason="native extensions are not built"
++)
++
++_WORKLOAD = r"""
++import hashlib, json, sys
++enable = sys.argv[1] == "1"
++stats = None
++if enable:
++    from portage.util import _hugearena
++    first = _hugearena.enable()
++    second = _hugearena.enable()
++    assert first is True and second is False, (first, second)
++
++def build(n):
++    # objects of many size classes, containers that grow, and string-keyed
++    # sets whose iteration order is part of the result
++    d = {}
++    s = set()
++    for i in range(n):
++        key = "cat-%d/pkg-%d" % (i % 97, i)
++        d[key] = (i, [key] * (i % 7), {"slot": str(i % 5)}, frozenset((i, i + 1)))
++        s.add(key[: 6 + i % 9])
++    h = hashlib.sha256()
++    for k, v in d.items():
++        h.update(repr((k, v[0], len(v[1]), sorted(v[2].items()), sorted(v[3]))).encode())
++    return len(d), len(s), h.hexdigest(), sorted(s)[:50]
++
++results = []
++for rnd in range(4):
++    # build, drop everything (arenas go back to the allocator), build again:
++    # released arenas are handed out a second time
++    results.append(build(120000 + rnd))
++if enable:
++    stats = _hugearena.stats()
++    assert stats["enabled"] == 1 and stats["handed_out"] > 0, stats
++    assert stats["released"] > 0 and stats["reused"] > 0, stats
++json.dump({"results": results, "stats": stats}, sys.stdout)
++"""
++
++
++def _run(enable):
++    proc = subprocess.run(
++        [sys.executable, "-c", _WORKLOAD, "1" if enable else "0"],
++        capture_output=True,
++        text=True,
++        env={"PYTHONHASHSEED": "0", "PYTHONPATH": ":".join(p for p in sys.path if p)},
++    )
++    assert proc.returncode == 0, proc.stderr
++    return json.loads(proc.stdout)
++
++
++def test_same_results_with_and_without():
++    plain = _run(False)
++    huge = _run(True)
++    assert plain["stats"] is None
++    assert huge["results"] == plain["results"]
++    assert huge["stats"]["arena_size"] > 0
++
++
++def test_stats_before_enable():
++    # The test process itself never calls enable().
++    stats = _hugearena.stats()
++    assert stats["enabled"] == 0 and stats["handed_out"] == 0
+diff -ruN a/src/meson.build b/src/meson.build
+--- a/src/meson.build	2026-12-03 13:52:21.857483543 +0100
++++ b/src/meson.build	2026-12-03 13:57:16.469383752 +0100
+@@ -56,6 +56,24 @@
+     check : true
+ )
+ 
++hugearena_ext = py.extension_module(
++    '_hugearena',
++    'portage_util__hugearena.c',
++    dependencies : py.dependency(),
++    subdir : 'portage' / 'util',
++    install : true
++)
++
++run_command(
++    [
++        'ln', '-srnf',
++        hugearena_ext.full_path(),
++        meson.project_source_root() / 'lib' / 'portage' / 'util/'
++    ],
++    capture : false,
++    check : true
++)
++
+ dep_parser_ext = py.extension_module(
+     '_parser',
+     'dep_parser_core.c',
+@@ -76,7 +94,7 @@
+     check : true
+ )
+ 
+-foreach mod : ['portage.util._whirlpool', 'portage.util._hashbase', 'portage.util._cfast', 'portage.dep._parser']
++foreach mod : ['portage.util._whirlpool', 'portage.util._hashbase', 'portage.util._cfast', 'portage.util._hugearena', 'portage.dep._parser']
+     test(
+         'import ' + mod,
+         py,
+diff -ruN a/src/portage_util__hugearena.c b/src/portage_util__hugearena.c
+--- a/src/portage_util__hugearena.c	1970-01-01 01:00:00.000000000 +0100
++++ b/src/portage_util__hugearena.c	2026-12-03 13:57:16.468857345 +0100
+@@ -0,0 +1,203 @@
++/* portage.util._hugearena -- arenas for CPython's small-object allocator laid out so
++ * that the kernel can back them with transparent huge pages.
++ *
++ * pymalloc gets its memory one 1 MiB arena at a time, each from its own mmap() call, and writes
++ * to an arena right away. A 2 MiB huge page can only be used for a fault when the whole aligned
++ * 2 MiB range lies inside one mapping at that moment, which is never the case for the upper half
++ * of such a range and no longer possible for the lower half once the upper half has small pages.
++ * So a resolver heap of 250-500 MiB is populated by 60-120 thousand 4 KiB page faults.
++ *
++ * enable() replaces the arena allocator (PyObject_SetArenaAllocator, a public C API meant for
++ * exactly this) by one that reserves address space in 2 MiB-aligned chunks of 32 MiB and hands
++ * the arenas out of a chunk in ascending order. Nothing else changes: the same objects are
++ * allocated in the same order by the same pymalloc code; only the addresses of new arenas and
++ * the page size behind them differ. Addresses already vary from run to run (ASLR), so nothing
++ * that a program computes can depend on this more than it depends on one run versus the next.
++ * Arenas that existed before enable() stay where they are and are released by the allocator
++ * that created them.
++ *
++ * Without this module (pure Python installs) nothing is replaced and the program computes the
++ * same results with small pages.
++ */
++#define PY_SSIZE_T_CLEAN
++#include <Python.h>
++#include <stdint.h>
++#include <sys/mman.h>
++#ifdef __GLIBC__
++#include <malloc.h>
++#endif
++
++#define HUGE_SIZE   ((size_t)2 << 20)
++#define CHUNK_SIZE  ((size_t)32 << 20)
++#define MAX_CHUNKS  4096                 /* 128 GiB of arenas; beyond that the old allocator is used */
++
++static PyObjectArenaAllocator old_alloc;  /* the allocator that was installed before enable() */
++static int enabled = 0;
++static int use_madvise = 0;
++static size_t arena_size = 0;             /* size of the first request seen: pymalloc's ARENA_SIZE */
++
++static char *chunks[MAX_CHUNKS];
++static int n_chunks = 0;
++static char *bump = NULL, *bump_end = NULL;
++static void *free_list = NULL;            /* released arenas of ours, linked through their first word */
++static size_t n_handed = 0, n_reused = 0, n_released = 0, n_delegated = 0;
++
++static int
++new_chunk(void)
++{
++    char *raw, *base;
++    if (n_chunks >= MAX_CHUNKS) {
++        return -1;
++    }
++    raw = mmap(NULL, CHUNK_SIZE + HUGE_SIZE, PROT_READ | PROT_WRITE,
++               MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
++    if (raw == MAP_FAILED) {
++        return -1;
++    }
++    base = (char *)(((uintptr_t)raw + HUGE_SIZE - 1) & ~(uintptr_t)(HUGE_SIZE - 1));
++    if (base > raw) {
++        munmap(raw, (size_t)(base - raw));
++    }
++    if (base + CHUNK_SIZE < raw + CHUNK_SIZE + HUGE_SIZE) {
++        munmap(base + CHUNK_SIZE, (size_t)((raw + CHUNK_SIZE + HUGE_SIZE) - (base + CHUNK_SIZE)));
++    }
++#ifdef MADV_HUGEPAGE
++    if (use_madvise) {
++        (void)madvise(base, CHUNK_SIZE, MADV_HUGEPAGE);
++    }
++#endif
++    chunks[n_chunks++] = base;
++    bump = base;
++    bump_end = base + CHUNK_SIZE;
++    return 0;
++}
++
++static int
++is_ours(void *ptr)
++{
++    int i;
++    for (i = n_chunks - 1; i >= 0; i--) {
++        if ((char *)ptr >= chunks[i] && (char *)ptr < chunks[i] + CHUNK_SIZE) {
++            return 1;
++        }
++    }
++    return 0;
++}
++
++static void *
++arena_alloc(void *ctx, size_t size)
++{
++    void *p;
++    (void)ctx;
++    if (arena_size == 0 && size > 0 && size <= CHUNK_SIZE && (HUGE_SIZE % size == 0 || size % HUGE_SIZE == 0)) {
++        arena_size = size;
++    }
++    if (size != arena_size || size == 0) {
++        n_delegated++;
++        return old_alloc.alloc(old_alloc.ctx, size);
++    }
++    if (free_list != NULL) {
++        p = free_list;
++        free_list = *(void **)p;
++        /* An arena from mmap() is zero-filled; pymalloc does not rely on it, but keep the
++         * first word, the only one this module wrote, as mmap() would have delivered it. */
++        *(void **)p = NULL;
++        n_reused++;
++        return p;
++    }
++    if (bump == NULL || (size_t)(bump_end - bump) < size) {
++        if (new_chunk() < 0) {
++            n_delegated++;
++            return old_alloc.alloc(old_alloc.ctx, size);
++        }
++    }
++    p = bump;
++    bump += size;
++    n_handed++;
++    return p;
++}
++
++static void
++arena_free(void *ctx, void *ptr, size_t size)
++{
++    (void)ctx;
++    if (ptr != NULL && size == arena_size && is_ours(ptr)) {
++        *(void **)ptr = free_list;
++        free_list = ptr;
++        n_released++;
++        return;
++    }
++    old_alloc.free(old_alloc.ctx, ptr, size);
++}
++
++static PyObject *
++hugearena_enable(PyObject *self, PyObject *args, PyObject *kwargs)
++{
++    static char *kwlist[] = {"madvise", "malloc", NULL};
++    int want_madvise = 0, want_malloc = 1;
++    PyObjectArenaAllocator mine;
++    (void)self;
++    if (!PyArg_ParseTupleAndKeywords(args, kwargs, "|pp", kwlist, &want_madvise, &want_malloc)) {
++        return NULL;
++    }
++    if (enabled) {
++        Py_RETURN_FALSE;
++    }
++    PyObject_GetArenaAllocator(&old_alloc);
++    if (old_alloc.alloc == NULL || old_alloc.free == NULL) {
++        Py_RETURN_FALSE;
++    }
++    use_madvise = want_madvise;
++#ifdef __GLIBC__
++    if (want_malloc) {
++        /* Blocks larger than pymalloc's 512 bytes (hash tables of dicts and sets, list
++         * buffers) come from malloc(). With glibc's defaults those of 128 KiB and more
++         * are mapped and unmapped one by one, and the heap grows by 128 KiB at a time,
++         * so no aligned 2 MiB range is ever untouched inside a mapping. Let the heap
++         * grow in 64 MiB steps, keep freed memory, and serve blocks up to the largest
++         * threshold glibc accepts (32 MiB) from the heap. Same blocks, same order. */
++        (void)mallopt(M_MMAP_THRESHOLD, 32 * 1024 * 1024);
++        (void)mallopt(M_TOP_PAD, 64 * 1024 * 1024);
++        (void)mallopt(M_TRIM_THRESHOLD, 512 * 1024 * 1024);
++    }
++#endif
++    mine.ctx = NULL;
++    mine.alloc = arena_alloc;
++    mine.free = arena_free;
++    PyObject_SetArenaAllocator(&mine);
++    enabled = 1;
++    Py_RETURN_TRUE;
++}
++
++static PyObject *
++hugearena_stats(PyObject *self, PyObject *noargs)
++{
++    (void)self;
++    (void)noargs;
++    return Py_BuildValue("{s:i,s:i,s:n,s:n,s:n,s:n,s:n}",
++                         "enabled", enabled, "chunks", n_chunks,
++                         "arena_size", (Py_ssize_t)arena_size,
++                         "handed_out", (Py_ssize_t)n_handed, "reused", (Py_ssize_t)n_reused,
++                         "released", (Py_ssize_t)n_released, "delegated", (Py_ssize_t)n_delegated);
++}
++
++static PyMethodDef hugearena_methods[] = {
++    {"enable", (PyCFunction)(void (*)(void))hugearena_enable, METH_VARARGS | METH_KEYWORDS,
++     "enable(madvise=False, malloc=True) -> bool\n\nLay out new pymalloc arenas in 2 MiB-aligned chunks "
++     "(and, with malloc, let glibc's heap grow in large steps). True if "
++     "the allocator was replaced now, False if it had been replaced before."},
++    {"stats", hugearena_stats, METH_NOARGS, "stats() -> dict of counters"},
++    {NULL, NULL, 0, NULL}
++};
++
++static struct PyModuleDef hugearena_module = {
++    PyModuleDef_HEAD_INIT, "_hugearena",
++    "Arenas for pymalloc that transparent huge pages can back.", -1, hugearena_methods,
++    NULL, NULL, NULL, NULL
++};
++
++PyMODINIT_FUNC
++PyInit__hugearena(void)
++{
++    return PyModule_Create(&hugearena_module);
++}
