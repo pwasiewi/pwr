@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<!-- maintainer-needed -->
+	<longdescription>
+		Unofficial privacy fork of thedotmack/claude-mem: the local worker, hooks and
+		search of the Claude Code memory plugin, installed from the fork's committed
+		runtime without the upstream installer. Telemetry, auto-update, downloads,
+		agent steering and hook context are off unless the process environment allows
+		them; outbound connections are limited to loopback by default.
+	</longdescription>
+	<upstream>
+		<remote-id type="github">pwasiewi/claude-mem</remote-id>
+		<bugs-to>https://github.com/pwasiewi/claude-mem/issues</bugs-to>
+	</upstream>
+</pkgmetadata>
