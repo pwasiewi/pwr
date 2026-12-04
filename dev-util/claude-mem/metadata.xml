@@ -9,6 +9,9 @@
 		agent steering and hook context are off unless the process environment allows
 		them; outbound connections are limited to loopback by default.
 	</longdescription>
+	<use>
+		<flag name="tree-sitter">Install the tree-sitter grammar sources for the smart_search, smart_outline and smart_unfold tools</flag>
+	</use>
 	<upstream>
 		<remote-id type="github">pwasiewi/claude-mem</remote-id>
 		<bugs-to>https://github.com/pwasiewi/claude-mem/issues</bugs-to>

@@ -1,0 +1,12 @@
+DEFINED_PHASES=install postinst
+DESCRIPTION=Claude Code memory plugin, privacy fork with environment-only egress gates
+EAPI=8
+HOMEPAGE=https://github.com/pwasiewi/claude-mem
+IUSE=+tree-sitter
+KEYWORDS=-* ~amd64 ~arm64
+LICENSE=Apache-2.0 BSD ISC MIT
+RDEPEND=dev-lang/bun-bin net-libs/nodejs tree-sitter? ( >=dev-util/tree-sitter-cli-0.26 )
+RESTRICT=mirror
+SLOT=0
+SRC_URI=https://github.com/pwasiewi/claude-mem/releases/download/v17.2.1-p1/claude-mem-fork-056c6f59c.tar.gz tree-sitter? ( https://github.com/pwasiewi/claude-mem/releases/download/v17.2.1-p1/claude-mem-grammars-17.2.1.tar.xz )
+_md5_=e2c647c4437283f8df1602949f8d8249
