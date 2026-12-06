@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+  <longdescription>
+    Vulture finds unused code in Python programs: functions, classes, variables, imports
+    and unreachable code, each reported with a confidence value.
+  </longdescription>
+  <upstream>
+    <remote-id type="github">jendrikseipp/vulture</remote-id>
+    <remote-id type="pypi">vulture</remote-id>
+  </upstream>
+</pkgmetadata>
