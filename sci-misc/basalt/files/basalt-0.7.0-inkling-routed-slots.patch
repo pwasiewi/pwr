@@ -1,0 +1,22 @@
+Inkling 2 Mini with experts in RAM: a prompt chunk of 65 to 1024 tokens staged
+the wrong RAM experts, and the reply was token 0 ("!") repeated to the limit.
+routed() reads the pairs' ids back after remap_ids() has already turned them
+into slot values, then mapped them through the slot table a second time
+(0.6.1 marked them directly). Every tool request falls in that length range.
+
+--- a/src/models/inkling2/prompt.cpp	2026-12-06 19:45:54.708347568 +0100
++++ b/src/models/inkling2/prompt.cpp	2026-12-06 19:45:54.722289832 +0100
+@@ -1125,7 +1125,12 @@
+         if (cudaMemcpyAsync(routed_ids_, b().ids, (size_t) pairs * 4, cudaMemcpyDeviceToHost, strm()) != cudaSuccess ||
+             cudaStreamSynchronize(strm()) != cudaSuccess)
+             return nullptr;
+-        routed_ = want_slots(std::vector<int32_t>(routed_ids_, routed_ids_ + pairs), slot, g_.n_expert);
++        // The ids were already turned into slot values by remap_ids() before this readback: mark them as they are.
++        // Mapping them through the slot table a second time stages the wrong RAM experts on any non-identity layout.
++        (void) slot;
++        routed_.assign((size_t) g_.n_expert, (uint8_t) 0);
++        for (int i = 0; i < pairs; ++i)
++            if (routed_ids_[i] >= 0 && routed_ids_[i] < g_.n_expert) routed_[(size_t) routed_ids_[i]] = 1;
+         return routed_.data();
+     }
+ 
