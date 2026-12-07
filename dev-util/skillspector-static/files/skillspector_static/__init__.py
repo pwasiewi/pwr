@@ -78,6 +78,15 @@ class Stub(Exception, metaclass=_StubMeta):
     def __bool__(self) -> bool:
         return False
 
+    # A removed lookup (OSV) is called and its result is walked: an absent result holds nothing.
+    # Without this, 'baseline' died with "'Stub' object is not iterable" on any skill that ships a
+    # dependency manifest, and 'scan' silently lost the whole supply-chain analyzer for it.
+    def __iter__(self):
+        return iter(())
+
+    def __len__(self) -> int:
+        return 0
+
 
 class _StubModule(types.ModuleType):
     def __getattr__(self, name: str):
