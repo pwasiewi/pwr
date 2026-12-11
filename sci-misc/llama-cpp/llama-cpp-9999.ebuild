@@ -156,6 +156,8 @@ src_configure() {
 		-DLLAMA_BUILD_TESTS=OFF
 		-DLLAMA_BUILD_EXAMPLES=$(usex examples)
 		-DLLAMA_BUILD_SERVER=ON
+		# llama-connect is only a prebuilt binary fetched at build time.
+		-DLLAMA_CONNECT=OFF
 		-DCMAKE_SKIP_BUILD_RPATH=ON
 		-DGGML_NATIVE=0	# don't set march
 		-DGGML_RPC=ON
@@ -251,7 +253,11 @@ src_compile() {
 	# A failed fetch only warns and builds the server without a UI. Assets
 	# placed in the checkout's tools/ui/dist (e.g. by a user patch) are
 	# embedded from there instead.
-	if use webui && [[ ! -f ${BUILD_DIR}/tools/ui/dist/index.html &&
+	# The UI moved from tools/ui to ui/apps/chat upstream (b13xxx); a pinned
+	# older checkout still has the old place.
+	if use webui && [[ ! -f ${BUILD_DIR}/ui/apps/chat/dist/index.html &&
+		! -f ${S}/ui/apps/chat/dist/index.html &&
+		! -f ${BUILD_DIR}/tools/ui/dist/index.html &&
 		! -f ${S}/tools/ui/dist/index.html ]]; then
 		die "USE=webui: the prebuilt UI could not be fetched from Hugging Face"
 	fi
