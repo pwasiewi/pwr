@@ -62,9 +62,10 @@ REQUIRED_USE="
 # 2026-11-02, pinned commit b8c04dd3b4 (requirements/{common,cuda}.txt):
 # flashinfer 0.7.2_p1, cutlass-dsl 4.8.0, quack 0.6.5, humming 0.1.18,
 # cudnn-frontend >=1.31.0, xgrammar 0.2.8, oss-harmony replaces
-# openai-harmony, mistral-common >=1.13.0; orjson is imported unconditionally
-# by the serve path since f46ea25e58. fastsafetensors is single-impl in
-# ::stuff, hence PYTHON_SINGLE_USEDEP outside python_gen_cond_dep.
+# openai-harmony, mistral-common >=1.13.0. orjson (imported unconditionally
+# by the serve path since f46ea25e58) is masked for removal in ::gentoo, bug
+# 988247: src_prepare swaps it for a standard-library stand-in.
+# fastsafetensors is single-impl in ::stuff, hence PYTHON_SINGLE_USEDEP outside python_gen_cond_dep.
 RDEPEND="
 	>=sci-ml/pytorch-2.11.0[${PYTHON_SINGLE_USEDEP}]
 	sci-ml/caffe2[distributed,gloo]
@@ -120,7 +121,6 @@ RDEPEND="
 		dev-python/ijson[${PYTHON_USEDEP}]
 		dev-python/setproctitle[${PYTHON_USEDEP}]
 		>=dev-python/oss-harmony-0.0.11[${PYTHON_USEDEP}]
-		dev-python/orjson[${PYTHON_USEDEP}]
 		>=dev-python/anthropic-0.71.0[${PYTHON_USEDEP}]
 		>=dev-python/model-hosting-container-standards-0.1.14[${PYTHON_USEDEP}]
 		<dev-python/model-hosting-container-standards-1.0.0[${PYTHON_USEDEP}]
@@ -242,6 +242,18 @@ src_prepare() {
 	eapply "${FILESDIR}/vllm-9999-lora-fused-packed-module.patch"
 	# stacked q/k/v name mapping collapses per-module LoRA entries
 	eapply "${FILESDIR}/vllm-9999-lora-no-stacked-name-mapping.patch"
+
+	# orjson is masked for removal (bug 988247): the three calls vLLM makes go
+	# to a json-based stand-in. A new unguarded import must fail the build, not
+	# the first request.
+	cp "${FILESDIR}/vllm-9999-json-compat.py" vllm/utils/_json_compat.py || die
+	local f
+	while IFS= read -r f; do
+		sed -i 's/^import orjson$/from vllm.utils import _json_compat as orjson/' "${f}" || die
+	done < <(grep -rlE '^import orjson$' vllm)
+	if grep -rnE '^[[:space:]]*(import|from)[[:space:]]+orjson' vllm; then
+		die "an orjson import survived the json stand-in; revisit vllm-9999-json-compat.py"
+	fi
 
 	# vllm's setup.py unconditionally wires the vllm-rs RustExtension.
 	# The live ebuild does not support USE=rust (crate vendor set not maintained).
