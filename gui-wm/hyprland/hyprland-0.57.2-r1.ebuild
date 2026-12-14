@@ -4,8 +4,9 @@
 EAPI=8
 
 LUA_COMPAT=( lua5-4 lua5-5 )
+PYTHON_COMPAT=( python3_{12..14} )
 
-inherit lua-single cmake toolchain-funcs flag-o-matic
+inherit lua-single python-any-r1 cmake toolchain-funcs flag-o-matic
 
 DESCRIPTION="A dynamic tiling Wayland compositor that doesn't sacrifice on its looks"
 HOMEPAGE="https://github.com/hyprwm/Hyprland"
@@ -48,7 +49,6 @@ RDEPEND="
 	>=dev-libs/libinput-1.29:=
 	>=dev-libs/hyprgraphics-0.5.1:=
 	dev-libs/re2:=
-	>=dev-libs/udis86-1.7.2
 	>=dev-libs/wayland-1.22.91
 	dev-util/glslang:=
 	>=gui-libs/aquamarine-0.15.0:=
@@ -87,6 +87,7 @@ DEPEND="
 BDEPEND="
 	|| ( >=sys-devel/gcc-${_MIN_GCC_VER}:* >=llvm-core/clang-${_MIN_CLANG_VER}:* )
 	app-misc/jq
+	${PYTHON_DEPS}
 	dev-build/cmake
 	>=dev-util/hyprwayland-scanner-0.4.5
 	virtual/pkgconfig
@@ -94,6 +95,7 @@ BDEPEND="
 
 pkg_setup() {
 	lua-single_pkg_setup
+	python-any-r1_pkg_setup
 
 	[[ ${MERGE_TYPE} == binary ]] && return
 
@@ -120,6 +122,21 @@ src_prepare() {
 			"${FILESDIR}/${P}-quickintosh-workspace-viewport.patch"
 		)
 	fi
+
+	# Function hooks (every plugin that patches a compositor function) size
+	# their trampoline with udis86. dev-libs/udis86-1.7.2 decodes no VEX
+	# instruction: on a -march build with AVX it splits a prologue such as
+	# "endbr64; push %rbp; vpxor" mid-instruction and the first hooked call
+	# dies with SIGILL (1265 of 13241 exported prologues on znver3). The
+	# bundled fork decodes them all, so always build that one, statically.
+	sed -i \
+		-e '/^pkg_check_modules(udis_dep /d' \
+		-e 's/^  find_library(udis_nopc udis86)$/  set(udis_nopc "udis_nopc-NOTFOUND")/' \
+		CMakeLists.txt || die
+	grep -q '^  set(udis_nopc "udis_nopc-NOTFOUND")$' CMakeLists.txt \
+		|| die "bundled udis86 was not selected; revisit the sed"
+	! grep -q '^pkg_check_modules(udis_dep ' CMakeLists.txt \
+		|| die "system udis86 lookup survived; revisit the sed"
 
 	if use dbus-session; then
 		sed -i \
