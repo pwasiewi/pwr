@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<!-- maintainer-needed -->
+	<longdescription lang="en">
+		The four Hyprland plugins written by the Quickintosh project itself: window geometry and drag-shake events for the shell, a capture guard, the maximize contour and Quick Look stacking order.
+	</longdescription>
+	<upstream>
+		<remote-id type="github">Quickintosh/quickintosh</remote-id>
+	</upstream>
+</pkgmetadata>

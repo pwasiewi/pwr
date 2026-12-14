@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<!-- maintainer-needed -->
+	<longdescription lang="en">
+		QML module Quickintosh.Render used by the Quickintosh shell: frame pacing against the compositor, a video frame relay for live wallpapers and a Markdown editor item.
+	</longdescription>
+	<upstream>
+		<remote-id type="github">Quickintosh/quickintosh</remote-id>
+	</upstream>
+</pkgmetadata>

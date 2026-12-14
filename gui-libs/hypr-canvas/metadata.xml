@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<!-- maintainer-needed -->
+	<longdescription lang="en">
+		Infinite-canvas workspace plugin for Hyprland: pan and zoom the workspace like a drawing board. Built with the Quickintosh patches for Hyprland 0.57 and installed where only the Quickintosh session loads it.
+	</longdescription>
+	<upstream>
+		<remote-id type="github">aaronsb/hypr-canvas</remote-id>
+	</upstream>
+</pkgmetadata>

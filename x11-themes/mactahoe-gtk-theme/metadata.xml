@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<!-- maintainer-needed -->
+	<longdescription lang="en">
+		MacTahoe GTK 3/4, GNOME Shell, Cinnamon and Xfwm themes by vinceliuice, light and dark, with the blur variant. The Quickintosh desktop uses them for GTK applications and for its window buttons.
+	</longdescription>
+	<upstream>
+		<remote-id type="github">vinceliuice/MacTahoe-gtk-theme</remote-id>
+	</upstream>
+</pkgmetadata>

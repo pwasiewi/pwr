@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<!-- maintainer-needed -->
+	<longdescription lang="en">
+		The D-Bus daemon behind the Dynamic Island of the rosa Quickshell configuration (media, volume, notifications, downloads). Built from the pinned rosa revision with the Quickintosh downloads patch; the hyprdo helper script comes along.
+	</longdescription>
+	<upstream>
+		<remote-id type="github">fedyaqq34356/rosa</remote-id>
+	</upstream>
+</pkgmetadata>

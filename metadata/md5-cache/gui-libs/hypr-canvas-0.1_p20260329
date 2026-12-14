@@ -1,0 +1,16 @@
+BDEPEND=virtual/pkgconfig
+DEFINED_PHASES=compile install prepare setup unpack
+DEPEND=lua_single_target_lua5-4? ( dev-lang/lua:5.4 ) dev-libs/hyprgraphics:= dev-libs/hyprlang:= gui-libs/aquamarine:= gui-libs/hyprcursor:= gui-libs/hyprutils:= gui-wm/hyprland:=[quickintosh,lua_single_target_lua5-4(-)?] x11-libs/libdrm x11-libs/pixman
+DESCRIPTION=Infinite canvas (pan and zoom) plugin for Hyprland, patched for Quickintosh
+EAPI=8
+HOMEPAGE=https://github.com/aaronsb/hypr-canvas
+INHERIT=lua-single quickintosh toolchain-funcs
+IUSE=+lua_single_target_lua5-4
+KEYWORDS=~amd64
+LICENSE=MIT
+RDEPEND=lua_single_target_lua5-4? ( dev-lang/lua:5.4 ) dev-libs/hyprgraphics:= dev-libs/hyprlang:= gui-libs/aquamarine:= gui-libs/hyprcursor:= gui-libs/hyprutils:= gui-wm/hyprland:=[quickintosh,lua_single_target_lua5-4(-)?] x11-libs/libdrm x11-libs/pixman
+REQUIRED_USE=^^ ( lua_single_target_lua5-4 )
+SLOT=0
+SRC_URI=https://github.com/aaronsb/hypr-canvas/archive/a5f9cdaccb864db094a6a978498bb77c7e90fc53.tar.gz -> hypr-canvas-0.1_p20260329.gh.tar.gz https://github.com/Quickintosh/quickintosh/archive/58ddef16c025f97bd7b766363227710e4e68c0a0.tar.gz -> quickintosh-0_p20261214.gh.tar.gz
+_eclasses_=toolchain-funcs	58a918e3a42d0156f010dcfd43725be5	lua-utils	7c89927eda6f21c4c48136247077ab37	lua-single	75fe955a36b18e199213c8739eaebdbb	quickintosh	08031f28c5ee5a2b4965cfe7e433874e
+_md5_=a1bbd548f8745d9eea363160c492571a

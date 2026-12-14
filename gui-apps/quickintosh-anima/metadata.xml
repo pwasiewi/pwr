@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<!-- maintainer-needed -->
+	<longdescription lang="en">
+		anima is a small live-wallpaper engine for Wayland (mpv + OpenGL). Quickintosh pins one revision as the native video path of its live backdrop and wallpaper benchmark; the binaries are renamed quickintosh-anima and quickintosh-animad as the shell expects.
+	</longdescription>
+	<upstream>
+		<remote-id type="github">AkerimC/anima</remote-id>
+	</upstream>
+</pkgmetadata>

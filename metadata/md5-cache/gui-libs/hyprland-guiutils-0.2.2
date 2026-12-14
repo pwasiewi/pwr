@@ -1,0 +1,14 @@
+BDEPEND=|| ( >=sys-devel/gcc-15:* >=llvm-core/clang-19:* ) app-alternatives/ninja >=dev-build/cmake-3.28.5
+DEFINED_PHASES=compile configure install prepare setup test
+DEPEND=>=gui-libs/hyprtoolkit-0.4.0:= >=gui-libs/hyprutils-0.2.4:= dev-libs/glib:2 >=dev-libs/hyprlang-0.6.0:= x11-libs/libdrm x11-libs/libxkbcommon x11-libs/pixman
+DESCRIPTION=Hyprland GUI utilities, successor to hyprland-qtutils
+EAPI=8
+HOMEPAGE=https://github.com/hyprwm/hyprland-guiutils
+INHERIT=cmake toolchain-funcs
+KEYWORDS=~amd64
+LICENSE=BSD
+RDEPEND=>=gui-libs/hyprtoolkit-0.4.0:= >=gui-libs/hyprutils-0.2.4:= dev-libs/glib:2 >=dev-libs/hyprlang-0.6.0:= x11-libs/libdrm x11-libs/libxkbcommon x11-libs/pixman
+SLOT=0/0.2
+SRC_URI=https://github.com/hyprwm/Hyprland-guiutils/archive/refs/tags/v0.2.2.tar.gz -> hyprland-guiutils-0.2.2.tar.gz
+_eclasses_=toolchain-funcs	58a918e3a42d0156f010dcfd43725be5	flag-o-matic	fd3558f73f6503093adee69adf41020d	multiprocessing	45d0620f25c2f063ad6276ecd9ed9399	ninja-utils	d063ea1900a793f93eb095010d6d9156	xdg-utils	42869b3c8d86a70ef3cf75165a395e09	cmake	3530055400d05e64deaba3042af30af6
+_md5_=86d319e23e63e957547911f98e45efdb

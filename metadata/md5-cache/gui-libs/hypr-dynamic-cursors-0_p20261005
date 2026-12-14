@@ -1,0 +1,16 @@
+BDEPEND=virtual/pkgconfig
+DEFINED_PHASES=compile install prepare setup unpack
+DEPEND=lua_single_target_lua5-4? ( dev-lang/lua:5.4 ) dev-libs/hyprgraphics:= dev-libs/hyprlang:= gui-libs/aquamarine:= gui-libs/hyprcursor:= gui-libs/hyprutils:= gui-wm/hyprland:=[quickintosh,lua_single_target_lua5-4(-)?] x11-libs/libdrm x11-libs/pixman
+DESCRIPTION=Dynamic cursor effects and shake-to-find for Hyprland, patched for Quickintosh
+EAPI=8
+HOMEPAGE=https://github.com/VirtCode/hypr-dynamic-cursors
+INHERIT=lua-single quickintosh toolchain-funcs
+IUSE=+lua_single_target_lua5-4
+KEYWORDS=~amd64
+LICENSE=MIT
+RDEPEND=lua_single_target_lua5-4? ( dev-lang/lua:5.4 ) dev-libs/hyprgraphics:= dev-libs/hyprlang:= gui-libs/aquamarine:= gui-libs/hyprcursor:= gui-libs/hyprutils:= gui-wm/hyprland:=[quickintosh,lua_single_target_lua5-4(-)?] x11-libs/libdrm x11-libs/pixman
+REQUIRED_USE=^^ ( lua_single_target_lua5-4 )
+SLOT=0
+SRC_URI=https://github.com/VirtCode/hypr-dynamic-cursors/archive/2a8d0b735328d874a78ca93b2f201649f712a74a.tar.gz -> hypr-dynamic-cursors-0_p20261005.gh.tar.gz https://github.com/Quickintosh/quickintosh/archive/58ddef16c025f97bd7b766363227710e4e68c0a0.tar.gz -> quickintosh-0_p20261214.gh.tar.gz
+_eclasses_=toolchain-funcs	58a918e3a42d0156f010dcfd43725be5	lua-utils	7c89927eda6f21c4c48136247077ab37	lua-single	75fe955a36b18e199213c8739eaebdbb	quickintosh	08031f28c5ee5a2b4965cfe7e433874e
+_md5_=f5c998bce81eb97c22f1bb89381dc136

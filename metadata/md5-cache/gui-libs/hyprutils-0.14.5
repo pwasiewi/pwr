@@ -1,0 +1,16 @@
+BDEPEND=|| ( >=sys-devel/gcc-16:* >=llvm-core/clang-19:* ) test? ( dev-cpp/gtest ) app-alternatives/ninja >=dev-build/cmake-3.28.5
+DEFINED_PHASES=compile configure install prepare setup test
+DEPEND=x11-libs/pixman
+DESCRIPTION=Hyprland utilities library used across the ecosystem
+EAPI=8
+HOMEPAGE=https://github.com/hyprwm/hyprutils
+INHERIT=cmake toolchain-funcs
+IUSE=test
+KEYWORDS=~amd64
+LICENSE=BSD
+RDEPEND=x11-libs/pixman
+RESTRICT=!test? ( test )
+SLOT=0/0.14
+SRC_URI=https://github.com/hyprwm/Hyprutils/archive/refs/tags/v0.14.5/v0.14.5.tar.gz -> hyprutils-0.14.5.gh.tar.gz
+_eclasses_=toolchain-funcs	58a918e3a42d0156f010dcfd43725be5	flag-o-matic	fd3558f73f6503093adee69adf41020d	multiprocessing	45d0620f25c2f063ad6276ecd9ed9399	ninja-utils	d063ea1900a793f93eb095010d6d9156	xdg-utils	42869b3c8d86a70ef3cf75165a395e09	cmake	3530055400d05e64deaba3042af30af6
+_md5_=1377ffe9be45a2129a00b621e028fa96

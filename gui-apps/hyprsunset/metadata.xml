@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<maintainer type="person">
+		<email>filip@kszczot.pl</email>
+		<name>Filip Kszczot</name>
+	</maintainer>
+	<maintainer type="person">
+		<email>aruhier@mailbox.org</email>
+		<name>Anthony Ruhier</name>
+	</maintainer>
+	<upstream>
+		<changelog>https://github.com/hyprwm/hyprsunset/releases</changelog>
+		<doc>https://wiki.hypr.land/Hypr-Ecosystem/hyprsunset/</doc>
+		<bugs-to>https://github.com/hyprwm/hyprsunset/issues</bugs-to>
+		<remote-id type="github">hyprwm/hyprsunset</remote-id>
+	</upstream>
+</pkgmetadata>

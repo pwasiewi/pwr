@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<!-- maintainer-needed -->
+	<longdescription lang="en">
+		Liquid-glass refraction for Hyprland windows and layer surfaces. This build carries the thirteen Quickintosh patches (workspace sampling, dock contour, status-menu shapes, private layer capture) and is installed where only the Quickintosh session loads it; the plugin starts disabled.
+	</longdescription>
+	<upstream>
+		<remote-id type="github">hyprnux/hyprglass</remote-id>
+	</upstream>
+</pkgmetadata>

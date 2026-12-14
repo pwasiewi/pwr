@@ -1,0 +1,10 @@
+BDEPEND=dev-lang/sassc dev-libs/glib:2 dev-libs/libxml2 sys-apps/which
+DEFINED_PHASES=compile install prepare
+DESCRIPTION=MacTahoe GTK themes (macOS Tahoe look) for GTK 3/4 and GNOME Shell
+EAPI=8
+HOMEPAGE=https://github.com/vinceliuice/MacTahoe-gtk-theme
+KEYWORDS=~amd64
+LICENSE=MIT
+SLOT=0
+SRC_URI=https://github.com/vinceliuice/MacTahoe-gtk-theme/archive/1e45e19f510edb8cde18fa84d6cd5319f60b086b.tar.gz -> mactahoe-gtk-theme-2026.09.28.gh.tar.gz
+_md5_=5a27972e213df943dac7c75bdf77b009

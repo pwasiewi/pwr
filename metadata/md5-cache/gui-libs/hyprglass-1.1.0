@@ -1,0 +1,16 @@
+BDEPEND=dev-util/wayland-scanner virtual/pkgconfig
+DEFINED_PHASES=compile install prepare setup unpack
+DEPEND=lua_single_target_lua5-4? ( dev-lang/lua:5.4 ) dev-libs/hyprgraphics:= dev-libs/hyprlang:= gui-libs/aquamarine:= gui-libs/hyprcursor:= gui-libs/hyprutils:= gui-wm/hyprland:=[quickintosh,lua_single_target_lua5-4(-)?] x11-libs/libdrm x11-libs/pixman dev-libs/wayland
+DESCRIPTION=Liquid-glass plugin for Hyprland, patched for the Quickintosh desktop
+EAPI=8
+HOMEPAGE=https://github.com/hyprnux/hyprglass
+INHERIT=lua-single quickintosh toolchain-funcs
+IUSE=+lua_single_target_lua5-4
+KEYWORDS=~amd64
+LICENSE=BSD
+RDEPEND=lua_single_target_lua5-4? ( dev-lang/lua:5.4 ) dev-libs/hyprgraphics:= dev-libs/hyprlang:= gui-libs/aquamarine:= gui-libs/hyprcursor:= gui-libs/hyprutils:= gui-wm/hyprland:=[quickintosh,lua_single_target_lua5-4(-)?] x11-libs/libdrm x11-libs/pixman
+REQUIRED_USE=^^ ( lua_single_target_lua5-4 )
+SLOT=0
+SRC_URI=https://github.com/hyprnux/hyprglass/archive/85b8a8ed8431d7b6f1ef8dad8ae0470d8ea7f291.tar.gz -> hyprglass-1.1.0.gh.tar.gz https://github.com/Quickintosh/quickintosh/archive/58ddef16c025f97bd7b766363227710e4e68c0a0.tar.gz -> quickintosh-0_p20261214.gh.tar.gz
+_eclasses_=toolchain-funcs	58a918e3a42d0156f010dcfd43725be5	lua-utils	7c89927eda6f21c4c48136247077ab37	lua-single	75fe955a36b18e199213c8739eaebdbb	quickintosh	08031f28c5ee5a2b4965cfe7e433874e
+_md5_=5b3e4836224ec92cbfe360fc180a8e25
