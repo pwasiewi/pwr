@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<!-- maintainer-needed -->
+	<longdescription lang="en">
+		The file manager of the Quickintosh desktop. It is GNOME Nautilus with the four Quickintosh patches (local drag as move, recent and trash locations, per-application language, favourites), a preloaded theme helper and patched window templates, started by the quickintosh-finder launcher. Nautilus is installed below /usr/lib/quickintosh-finder, so it neither replaces nor conflicts with gnome-base/nautilus.
+	</longdescription>
+	<upstream>
+		<remote-id type="github">Quickintosh/quickintosh</remote-id>
+		<remote-id type="gnome-gitlab">GNOME/nautilus</remote-id>
+	</upstream>
+</pkgmetadata>
