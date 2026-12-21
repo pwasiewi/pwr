@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<!-- maintainer-needed -->
+	<longdescription>
+		Unofficial development preview that runs the Netflix TV/console interface on
+		Linux: a Node.js host for the service's own TV scripts, an SDL2/GLES renderer
+		and a host process for the Widevine CDM. The Netflix scripts and the Widevine
+		library are not shipped; "netflix-tv setup" obtains them into the user's home.
+	</longdescription>
+	<upstream>
+		<remote-id type="github">SteamDeckConsoleAPPS/Netflix-TV-Linux</remote-id>
+		<bugs-to>https://github.com/SteamDeckConsoleAPPS/Netflix-TV-Linux/issues</bugs-to>
+	</upstream>
+</pkgmetadata>

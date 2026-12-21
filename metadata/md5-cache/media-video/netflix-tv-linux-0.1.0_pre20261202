@@ -1,0 +1,16 @@
+BDEPEND=>=net-libs/nodejs-22 virtual/pkgconfig
+DEFINED_PHASES=compile install postinst prepare setup test
+DEPEND=media-libs/libglvnd media-libs/libsdl2
+DESCRIPTION=Unofficial Netflix TV interface runtime with a native renderer
+EAPI=8
+HOMEPAGE=https://github.com/SteamDeckConsoleAPPS/Netflix-TV-Linux
+INHERIT=python-single-r1 toolchain-funcs
+IUSE=python_single_target_python3_13 python_single_target_python3_14 python_single_target_python3_15
+KEYWORDS=-* ~amd64
+LICENSE=MIT
+RDEPEND=python_single_target_python3_13? ( dev-lang/python:3.13 ) python_single_target_python3_14? ( dev-lang/python:3.14 ) python_single_target_python3_15? ( dev-lang/python:3.15 ) python_single_target_python3_13? ( dev-python/pillow[truetype,python_targets_python3_13(-)] ) python_single_target_python3_14? ( dev-python/pillow[truetype,python_targets_python3_14(-)] ) python_single_target_python3_15? ( dev-python/pillow[truetype,python_targets_python3_15(-)] ) app-misc/ca-certificates media-libs/fontconfig media-libs/libglvnd media-libs/libsdl2[gles2,video] media-video/ffmpeg >=net-libs/nodejs-22 net-misc/curl
+REQUIRED_USE=^^ ( python_single_target_python3_13 python_single_target_python3_14 python_single_target_python3_15 )
+SLOT=0
+SRC_URI=https://github.com/SteamDeckConsoleAPPS/Netflix-TV-Linux/archive/78948ef343088f30c5bdd6f1f067db2dbf6ea5b0.tar.gz -> netflix-tv-linux-0.1.0_pre20261202.gh.tar.gz
+_eclasses_=eapi9-pipestatus	d2c134036ac31c3085aebc9147f572bd	multiprocessing	45d0620f25c2f063ad6276ecd9ed9399	python-single-r1	47d8ac9be330c9366112b78fd4f8ce57	python-utils-r1	cbe123a11188819ffec431de2c5f2d5a	toolchain-funcs	58a918e3a42d0156f010dcfd43725be5
+_md5_=9ab5c30e3f41724ca89debad22e7bb84
