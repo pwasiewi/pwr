@@ -1,0 +1,14 @@
+BDEPEND=virtual/pkgconfig
+DEFINED_PHASES=install postinst
+DESCRIPTION=Bitcoin Cash Node (BCHN) full node — official prebuilt binaries
+EAPI=8
+HOMEPAGE=https://bitcoincashnode.org https://github.com/bitcoin-cash-node/bitcoin-cash-node
+INHERIT=systemd
+KEYWORDS=-* ~amd64 ~arm64
+LICENSE=MIT
+RDEPEND=acct-group/bitcoin acct-user/bitcoin
+RESTRICT=mirror strip
+SLOT=0
+SRC_URI=amd64? ( https://github.com/bitcoin-cash-node/bitcoin-cash-node/releases/download/v29.1.0/bitcoin-cash-node-29.1.0-x86_64-linux-gnu.tar.gz ) arm64? ( https://github.com/bitcoin-cash-node/bitcoin-cash-node/releases/download/v29.1.0/bitcoin-cash-node-29.1.0-aarch64-linux-gnu.tar.gz )
+_eclasses_=systemd	a964c0cbe818b5729da1dbfcee5be861	toolchain-funcs	58a918e3a42d0156f010dcfd43725be5
+_md5_=0fb81fae025f3d9ce7faf5bbd8915eb5

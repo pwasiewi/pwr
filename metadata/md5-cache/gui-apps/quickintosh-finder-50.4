@@ -1,0 +1,17 @@
+BDEPEND=python_single_target_python3_12? ( dev-lang/python:3.12 ) python_single_target_python3_13? ( dev-lang/python:3.13 ) python_single_target_python3_14? ( dev-lang/python:3.14 ) >=dev-util/blueprint-compiler-0.19.0 >=dev-util/gdbus-codegen-2.80.5-r1 dev-util/glib-utils dev-util/wayland-scanner >=sys-devel/gettext-0.19.8 virtual/pkgconfig >=dev-build/meson-1.2.3 app-alternatives/ninja virtual/pkgconfig
+DEFINED_PHASES=compile configure install postinst postrm preinst prepare setup test unpack
+DEPEND=>=app-arch/gnome-autoar-0.4.4 >=app-misc/tinysparql-3.8:3 >=dev-libs/glib-2.84.0:2 >=dev-libs/icu-56:= >=dev-libs/libportal-0.7:=[gtk] dev-libs/wayland >=gnome-base/gnome-desktop-43:4= >=gnome-base/gsettings-desktop-schemas-42 >=gui-libs/gtk-4.20.0:4[X,wayland] >=gui-libs/libadwaita-1.8_alpha:1 media-libs/gexiv2:0.16/4 media-libs/glycin:2[gtk] media-libs/gst-plugins-base:1.0 media-libs/gstreamer:1.0 >=x11-libs/pango-1.28.3
+DESCRIPTION=Finder of the Quickintosh desktop: a patched Nautilus in a private prefix
+EAPI=8
+HOMEPAGE=https://github.com/Quickintosh/quickintosh https://apps.gnome.org/Nautilus/
+IDEPEND=dev-util/desktop-file-utils x11-misc/shared-mime-info
+INHERIT=desktop flag-o-matic meson python-single-r1 quickintosh toolchain-funcs xdg
+IUSE=python_single_target_python3_12 python_single_target_python3_13 python_single_target_python3_14
+KEYWORDS=~amd64
+LICENSE=GPL-3+ LGPL-2.1+
+RDEPEND=>=app-arch/gnome-autoar-0.4.4 >=app-misc/tinysparql-3.8:3 >=dev-libs/glib-2.84.0:2 >=dev-libs/icu-56:= >=dev-libs/libportal-0.7:=[gtk] dev-libs/wayland >=gnome-base/gnome-desktop-43:4= >=gnome-base/gsettings-desktop-schemas-42 >=gui-libs/gtk-4.20.0:4[X,wayland] >=gui-libs/libadwaita-1.8_alpha:1 media-libs/gexiv2:0.16/4 media-libs/glycin:2[gtk] media-libs/gst-plugins-base:1.0 media-libs/gstreamer:1.0 >=x11-libs/pango-1.28.3 python_single_target_python3_12? ( dev-lang/python:3.12 ) python_single_target_python3_13? ( dev-lang/python:3.13 ) python_single_target_python3_14? ( dev-lang/python:3.14 ) python_single_target_python3_12? ( dev-python/pygobject[python_targets_python3_12(-)] ) python_single_target_python3_13? ( dev-python/pygobject[python_targets_python3_13(-)] ) python_single_target_python3_14? ( dev-python/pygobject[python_targets_python3_14(-)] ) >=app-misc/localsearch-3.0:3= >=gnome-base/gvfs-1.14 gui-wm/hyprland
+REQUIRED_USE=^^ ( python_single_target_python3_12 python_single_target_python3_13 python_single_target_python3_14 )
+SLOT=0
+SRC_URI=mirror://gnome/sources/nautilus/50/nautilus-50.4.tar.xz https://github.com/Quickintosh/quickintosh/archive/58ddef16c025f97bd7b766363227710e4e68c0a0.tar.gz -> quickintosh-0_p20261214.gh.tar.gz
+_eclasses_=desktop	e447b5f77146d69797e9f03ff177f3f1	toolchain-funcs	58a918e3a42d0156f010dcfd43725be5	flag-o-matic	fd3558f73f6503093adee69adf41020d	multiprocessing	45d0620f25c2f063ad6276ecd9ed9399	ninja-utils	d063ea1900a793f93eb095010d6d9156	eapi9-pipestatus	d2c134036ac31c3085aebc9147f572bd	python-utils-r1	cbe123a11188819ffec431de2c5f2d5a	sysroot	4c36abaf94ebd3ab32f8abea9a444121	rust-toolchain	76468983281b0a7fc167ca224f84ecfd	meson	f990f5a3b7a6d0e70ea5571a03a763dd	python-single-r1	47d8ac9be330c9366112b78fd4f8ce57	quickintosh	08031f28c5ee5a2b4965cfe7e433874e	xdg-utils	42869b3c8d86a70ef3cf75165a395e09	xdg	3ef49a87c52c8b77c476351195dfe575
+_md5_=f59445b747666c712a6c69d485a0c8f4

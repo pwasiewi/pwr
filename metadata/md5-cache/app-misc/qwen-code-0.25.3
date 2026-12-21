@@ -1,0 +1,14 @@
+BDEPEND=>=net-libs/nodejs-22[npm]
+DEFINED_PHASES=compile install postinst prepare
+DESCRIPTION=An open-source AI agent that lives in your terminal (built from source)
+EAPI=8
+HOMEPAGE=https://github.com/QwenLM/qwen-code
+INHERIT=edo optfeature
+KEYWORDS=~amd64 ~arm64
+LICENSE=Apache-2.0 MIT BSD Unlicense
+RDEPEND=>=net-libs/nodejs-22 !app-misc/qwen-code-bin
+RESTRICT=network-sandbox test
+SLOT=0
+SRC_URI=https://github.com/QwenLM/qwen-code/archive/refs/tags/v0.25.3.tar.gz -> qwen-code-0.25.3.tar.gz
+_eclasses_=edo	e472083829a6e7ff43a197cf536728a2	edob	357e125b8c5cad0deccb625e537ea831	optfeature	58cc13bdc4e9a204077e1e7c9a1d7988
+_md5_=39d0c49055c68263544bfb17a7eb86f2

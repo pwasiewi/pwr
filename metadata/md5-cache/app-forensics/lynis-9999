@@ -9,5 +9,5 @@ LICENSE=GPL-3
 PROPERTIES=live
 RDEPEND=app-shells/bash cron? ( !systemd? ( virtual/cron ) )
 SLOT=0
-_eclasses_=git-r3	2f8cdb10b033f92c3136aa6488a31c98	toolchain-funcs	58a918e3a42d0156f010dcfd43725be5	shell-completion	63a62de3ca49c798ee6e89f190e45d0e	systemd	a964c0cbe818b5729da1dbfcee5be861
+_eclasses_=git-r3	989af4eb6ad3debdfcccb7cdedf6fd39	shell-completion	42587a281b8b546975e45fad82edcb50	systemd	a964c0cbe818b5729da1dbfcee5be861	toolchain-funcs	58a918e3a42d0156f010dcfd43725be5
 _md5_=0dfec8d3e20089e9346226e59ea24b40
