@@ -30,7 +30,13 @@ split the ROG Strix LC and Ryuo AIO detectors into their own files and added
 DetectAsusAuraUSBLiquidCoolers (AuraMainboardController), which gets the same
 hid_close() on a failed constructor.
 
+Rebased 2026-12-21: upstream (e4ed1f93) added ClearReadBuffer() and a read timeout
+(AURA_READ_TIMEOUT_MS) to GetConfigTable()/GetFirmwareVersion() but still accepts only
+the first report; the drain is kept and the single read is replaced by the bounded
+read-until-matching-reply loop. "delete this" in the constructor is still upstream.
+
 diff --git a/Controllers/AsusAuraUSBController/AsusAuraRyuoAIOController/AsusAuraRyuoAIOControllerDetect.cpp b/Controllers/AsusAuraUSBController/AsusAuraRyuoAIOController/AsusAuraRyuoAIOControllerDetect.cpp
+index e9ea17ad..31d73741 100644
 --- a/Controllers/AsusAuraUSBController/AsusAuraRyuoAIOController/AsusAuraRyuoAIOControllerDetect.cpp
 +++ b/Controllers/AsusAuraUSBController/AsusAuraRyuoAIOController/AsusAuraRyuoAIOControllerDetect.cpp
 @@ -7,8 +7,10 @@
@@ -44,7 +50,7 @@ diff --git a/Controllers/AsusAuraUSBController/AsusAuraRyuoAIOController/AsusAur
  #include "AsusAuraRyuoAIOController.h"
  #include "RGBController_AsusAuraRyuoAIO.h"
  
-@@ -32,10 +34,22 @@
+@@ -32,10 +34,22 @@ DetectedControllers DetectAsusAuraUSBRyuoAIO(hid_device_info* info, const std::s
  
      if(dev)
      {
@@ -72,6 +78,7 @@ diff --git a/Controllers/AsusAuraUSBController/AsusAuraRyuoAIOController/AsusAur
  
      return(detected_controllers);
 diff --git a/Controllers/AsusAuraUSBController/AsusAuraUSBController/AsusAuraUSBController.cpp b/Controllers/AsusAuraUSBController/AsusAuraUSBController/AsusAuraUSBController.cpp
+index 509a0d54..8b5a8794 100644
 --- a/Controllers/AsusAuraUSBController/AsusAuraUSBController/AsusAuraUSBController.cpp
 +++ b/Controllers/AsusAuraUSBController/AsusAuraUSBController/AsusAuraUSBController.cpp
 @@ -10,10 +10,37 @@
@@ -112,11 +119,11 @@ diff --git a/Controllers/AsusAuraUSBController/AsusAuraUSBController/AsusAuraUSB
  AuraUSBController::AuraUSBController(hid_device* dev_handle, const char* path, std::string dev_name)
  {
      dev         = dev_handle;
-@@ -86,12 +113,11 @@
-     | Send packet                                           |
+@@ -104,12 +131,11 @@ void AuraUSBController::GetConfigTable()
      \*-----------------------------------------------------*/
+     ClearReadBuffer();
      hid_write(dev, usb_buf, 65);
--    hid_read(dev, usb_buf, 65);
+-    hid_read_timeout(dev, usb_buf, 65, AURA_READ_TIMEOUT_MS);
  
      /*-----------------------------------------------------*\
 -    | Copy the firmware string if the reply ID is correct   |
@@ -127,7 +134,7 @@ diff --git a/Controllers/AsusAuraUSBController/AsusAuraUSBController/AsusAuraUSB
      {
          memcpy(config_table, &usb_buf[4], 60);
  
-@@ -110,8 +136,15 @@
+@@ -128,8 +154,15 @@ void AuraUSBController::GetConfigTable()
      }
      else
      {
@@ -144,11 +151,11 @@ diff --git a/Controllers/AsusAuraUSBController/AsusAuraUSBController/AsusAuraUSB
      }
  }
  
-@@ -134,12 +167,11 @@
-     | Send packet                                           |
+@@ -153,12 +186,11 @@ void AuraUSBController::GetFirmwareVersion()
      \*-----------------------------------------------------*/
+     ClearReadBuffer();
      hid_write(dev, usb_buf, 65);
--    hid_read(dev, usb_buf, 65);
+-    hid_read_timeout(dev, usb_buf, 65, AURA_READ_TIMEOUT_MS);
  
      /*-----------------------------------------------------*\
      | Copy the firmware string if the reply ID is correct   |
@@ -159,9 +166,10 @@ diff --git a/Controllers/AsusAuraUSBController/AsusAuraUSBController/AsusAuraUSB
          memcpy(version, &usb_buf[2], 16);
      }
 diff --git a/Controllers/AsusAuraUSBController/AsusAuraUSBController/AsusAuraUSBControllerDetect.cpp b/Controllers/AsusAuraUSBController/AsusAuraUSBController/AsusAuraUSBControllerDetect.cpp
+index dda93837..0900b4f3 100644
 --- a/Controllers/AsusAuraUSBController/AsusAuraUSBController/AsusAuraUSBControllerDetect.cpp
 +++ b/Controllers/AsusAuraUSBController/AsusAuraUSBController/AsusAuraUSBControllerDetect.cpp
-@@ -58,10 +58,22 @@
+@@ -58,10 +58,22 @@ DetectedControllers DetectAsusAuraUSBTerminal(hid_device_info* info, const std::
  
      if(dev)
      {
@@ -187,7 +195,7 @@ diff --git a/Controllers/AsusAuraUSBController/AsusAuraUSBController/AsusAuraUSB
      }
  
      return(detected_controllers);
-@@ -76,11 +88,23 @@
+@@ -76,11 +88,23 @@ DetectedControllers DetectAsusAuraUSBAddressable(hid_device_info* info, const st
  
      if(dev)
      {
@@ -215,7 +223,7 @@ diff --git a/Controllers/AsusAuraUSBController/AsusAuraUSBController/AsusAuraUSB
      }
  
      return(detected_controllers);
-@@ -107,6 +131,7 @@
+@@ -107,6 +131,7 @@ DetectedControllers DetectAsusAuraUSBMotherboards(hid_device_info* info, const s
          {
              // reading the config table failed
              LOG_ERROR("[AsusAuraUSB] An error occured while reading the config table: %s", ex.what());
@@ -223,7 +231,7 @@ diff --git a/Controllers/AsusAuraUSBController/AsusAuraUSBController/AsusAuraUSB
          }
      }
  
-@@ -136,7 +161,7 @@
+@@ -136,7 +161,7 @@ DetectedControllers DetectAsusAuraUSBLiquidCoolers(hid_device_info* info, const
          catch(const std::runtime_error& ex)
          {
              // reading the config table failed
@@ -233,6 +241,7 @@ diff --git a/Controllers/AsusAuraUSBController/AsusAuraUSBController/AsusAuraUSB
      }
  
 diff --git a/Controllers/AsusAuraUSBController/AsusROGStrixLCController/AsusROGStrixLCControllerDetect.cpp b/Controllers/AsusAuraUSBController/AsusROGStrixLCController/AsusROGStrixLCControllerDetect.cpp
+index 4dbab9ec..0b094ae6 100644
 --- a/Controllers/AsusAuraUSBController/AsusROGStrixLCController/AsusROGStrixLCControllerDetect.cpp
 +++ b/Controllers/AsusAuraUSBController/AsusROGStrixLCController/AsusROGStrixLCControllerDetect.cpp
 @@ -7,8 +7,10 @@
@@ -246,7 +255,7 @@ diff --git a/Controllers/AsusAuraUSBController/AsusROGStrixLCController/AsusROGS
  #include "AsusROGStrixLCController.h"
  #include "RGBController_AsusROGStrixLC.h"
  
-@@ -31,10 +33,22 @@
+@@ -31,10 +33,22 @@ DetectedControllers DetectAsusAuraUSBROGStrixLC(hid_device_info* info, const std
  
      if(dev)
      {
@@ -274,9 +283,10 @@ diff --git a/Controllers/AsusAuraUSBController/AsusROGStrixLCController/AsusROGS
  
      return(detected_controllers);
 diff --git a/Controllers/LogitechController/LogitechControllerDetect.cpp b/Controllers/LogitechController/LogitechControllerDetect.cpp
+index 5528ddc4..8d68ed3f 100644
 --- a/Controllers/LogitechController/LogitechControllerDetect.cpp
 +++ b/Controllers/LogitechController/LogitechControllerDetect.cpp
-@@ -848,7 +848,10 @@
+@@ -848,7 +848,10 @@ public:
      }
  };
  
@@ -288,7 +298,7 @@ diff --git a/Controllers/LogitechController/LogitechControllerDetect.cpp b/Contr
  
  static bool HIDPP20BuildForWatcher(const std::string& node_path, uint8_t index);
  
-@@ -857,6 +860,16 @@
+@@ -857,6 +860,16 @@ static void HIDPP20RegisterHook()
      if(!hidpp20_hook_registered)
      {
          DetectionManager::get()->RegisterPreDetectionHook(HIDPP20PreDetectionReset);
@@ -305,7 +315,7 @@ diff --git a/Controllers/LogitechController/LogitechControllerDetect.cpp b/Contr
          LogitechHIDPP20ReceiverWatcher::SetBuilder(HIDPP20BuildForWatcher);
          hidpp20_hook_registered = true;
      }
-@@ -1794,3 +1807,15 @@
+@@ -1794,3 +1807,15 @@ REGISTER_HID_DETECTOR_IP ("Logitech HID++ 2.0", DetectLogitechHIDPP20, LOGITECH_
  REGISTER_HID_DETECTOR_BPU("Logitech HID++ 2.0", DetectLogitechHIDPP20, LOGITECH_VID, HID_PID_ANY, HID_API_BUS_USB,       0xFFA0, 1);
  REGISTER_HID_DETECTOR_BP ("Logitech HID++ 2.0", DetectLogitechHIDPP20, LOGITECH_VID, HID_PID_ANY, HID_API_BUS_BLUETOOTH, 0xFF43);
  REGISTER_HID_DETECTOR_BPU("Logitech HID++ 2.0", DetectLogitechHIDPP20, LOGITECH_VID, HID_PID_ANY, HID_API_BUS_BLUETOOTH, 0xFF00, 2);
@@ -322,9 +332,10 @@ diff --git a/Controllers/LogitechController/LogitechControllerDetect.cpp b/Contr
 +\*---------------------------------------------------------*/
 +static HIDPP20WatcherShutdown hidpp20_watcher_shutdown;
 diff --git a/DetectionManager.cpp b/DetectionManager.cpp
+index 2c0c8488..7fd30795 100644
 --- a/DetectionManager.cpp
 +++ b/DetectionManager.cpp
-@@ -226,10 +226,45 @@
+@@ -226,10 +226,45 @@ std::vector<i2c_smbus_interface*>& DetectionManager::GetI2CBuses()
      return(i2c_buses);
  }
  
@@ -371,9 +382,10 @@ diff --git a/DetectionManager.cpp b/DetectionManager.cpp
      ProcessCleanup();
  }
 diff --git a/DetectionManager.h b/DetectionManager.h
+index 9604e681..e301240d 100644
 --- a/DetectionManager.h
 +++ b/DetectionManager.h
-@@ -60,6 +60,7 @@
+@@ -60,6 +60,7 @@ typedef std::function<DetectedControllers(hidapi_wrapper wrapper, hid_device_inf
  typedef std::function<DetectedControllers(SerialDeviceInfo*, const std::string&)>                             USBSerialDeviceDetectorFunction;
  typedef std::function<void()>                                                                                       DynamicDetectorFunction;
  typedef std::function<void()>                                                                                       PreDetectionHookFunction;
@@ -381,7 +393,7 @@ diff --git a/DetectionManager.h b/DetectionManager.h
  
  /*---------------------------------------------------------*\
  | Detector Block Types                                      |
-@@ -201,6 +202,15 @@
+@@ -201,6 +202,15 @@ public:
      \*-----------------------------------------------------*/
      void                                RegisterPreDetectionHook(PreDetectionHookFunction hook);
  
