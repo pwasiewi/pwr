@@ -29,7 +29,8 @@ EGIT_CHECKOUT_DIR="${WORKDIR}/${P}"
 # has since bumped the GIT_TAG — bump VLLM_FA_COMMIT (+ tarball, Manifest, the
 # two -py314 / -fa3-only patches) when that happens.
 # 2026-11-02: 2c839c3 -> b273a02 for vllm main b8c04dd3b4 (cmake GIT_TAG).
-VLLM_FA_COMMIT="b273a02621d3c94bc747df67204f591b67f38fae"
+# 2026-12-22: b273a02 -> cb32b88 for vllm v0.36.0rc1 89a179d974; its py314 fix is upstream.
+VLLM_FA_COMMIT="cb32b88131573a3d10784b851e583f3d8d47d406"
 
 DESCRIPTION="High-throughput, memory-efficient inference and serving engine for LLMs (live)"
 HOMEPAGE="
@@ -62,18 +63,22 @@ REQUIRED_USE="
 # 2026-11-02, pinned commit b8c04dd3b4 (requirements/{common,cuda}.txt):
 # flashinfer 0.7.2_p1, cutlass-dsl 4.8.0, quack 0.6.5, humming 0.1.18,
 # cudnn-frontend >=1.31.0, xgrammar 0.2.8, oss-harmony replaces
-# openai-harmony, mistral-common >=1.13.0. orjson (imported unconditionally
-# by the serve path since f46ea25e58) is masked for removal in ::gentoo, bug
-# 988247: src_prepare swaps it for a standard-library stand-in.
+# openai-harmony, mistral-common >=1.13.0.
+# 2026-12-22, pinned commit 89a179d974 = v0.36.0rc1: flashinfer 0.7.6_p1,
+# humming 0.1.20, cudnn-frontend >=1.33.0, xgrammar 0.2.9, transformers
+# >=5.18.0, compressed-tensors 0.20.1, filelock >=4.2.4, opentelemetry
+# >=1.45.1. Upstream replaced orjson (masked for removal, bug 988247) with
+# meteorjson in 9681182045, so the standard-library stand-in of the previous
+# pin is gone; src_prepare still fails the build on a returning orjson import.
 # fastsafetensors is single-impl in ::stuff, hence PYTHON_SINGLE_USEDEP outside python_gen_cond_dep.
 RDEPEND="
 	>=sci-ml/pytorch-2.11.0[${PYTHON_SINGLE_USEDEP}]
 	sci-ml/caffe2[distributed,gloo]
-	>=sci-ml/transformers-5.16.1[${PYTHON_SINGLE_USEDEP}]
+	>=sci-ml/transformers-5.18.0[${PYTHON_SINGLE_USEDEP}]
 	>=sci-ml/tokenizers-0.23.3[${PYTHON_SINGLE_USEDEP}]
-	>=dev-python/xgrammar-0.2.8[${PYTHON_SINGLE_USEDEP}]
+	>=dev-python/xgrammar-0.2.9[${PYTHON_SINGLE_USEDEP}]
 	<dev-python/xgrammar-1.0.0[${PYTHON_SINGLE_USEDEP}]
-	>=dev-python/compressed-tensors-0.17.0[${PYTHON_SINGLE_USEDEP}]
+	>=dev-python/compressed-tensors-0.20.1[${PYTHON_SINGLE_USEDEP}]
 	app-alternatives/ninja
 	$(python_gen_cond_dep '
 		dev-python/regex[${PYTHON_USEDEP}]
@@ -101,7 +106,9 @@ RDEPEND="
 		>=dev-python/diskcache-5.6.3[${PYTHON_USEDEP}]
 		>=dev-python/lark-1.2.2[${PYTHON_USEDEP}]
 		>=dev-python/typing-extensions-4.10[${PYTHON_USEDEP}]
-		>=dev-python/filelock-3.16.1[${PYTHON_USEDEP}]
+		>=dev-python/filelock-4.2.4[${PYTHON_USEDEP}]
+		>=dev-python/meteorjson-3.13.0[${PYTHON_USEDEP}]
+		<dev-python/meteorjson-4[${PYTHON_USEDEP}]
 		dev-python/partial-json-parser[${PYTHON_USEDEP}]
 		>=dev-python/pyzmq-25.0.0[${PYTHON_USEDEP}]
 		dev-python/msgspec[${PYTHON_USEDEP}]
@@ -125,9 +132,9 @@ RDEPEND="
 		>=dev-python/model-hosting-container-standards-0.1.14[${PYTHON_USEDEP}]
 		<dev-python/model-hosting-container-standards-1.0.0[${PYTHON_USEDEP}]
 		dev-python/mcp[${PYTHON_USEDEP}]
-		>=dev-python/opentelemetry-sdk-1.27.0[${PYTHON_USEDEP}]
-		>=dev-python/opentelemetry-api-1.27.0[${PYTHON_USEDEP}]
-		>=dev-python/opentelemetry-exporter-otlp-1.27.0[${PYTHON_USEDEP}]
+		>=dev-python/opentelemetry-sdk-1.45.1[${PYTHON_USEDEP}]
+		>=dev-python/opentelemetry-api-1.45.1[${PYTHON_USEDEP}]
+		>=dev-python/opentelemetry-exporter-otlp-1.45.1[${PYTHON_USEDEP}]
 		>=dev-python/opentelemetry-semantic-conventions-ai-0.4.1[${PYTHON_USEDEP}]
 	')
 	cpu? (
@@ -141,15 +148,15 @@ RDEPEND="
 		|| ( >=sci-ml/caffe2-2.11.0-r90 ~sci-ml/caffe2-9999 )
 		>=sci-ml/torchaudio-2.11.0
 		>=sci-ml/torchvision-0.26.0[${PYTHON_SINGLE_USEDEP}]
-		~dev-python/flashinfer-python-0.7.2_p1[${PYTHON_SINGLE_USEDEP}]
+		~dev-python/flashinfer-python-0.7.6_p1[${PYTHON_SINGLE_USEDEP}]
 		~dev-python/tilelang-0.1.12[${PYTHON_SINGLE_USEDEP}]
 		~dev-python/quack-kernels-0.6.5[${PYTHON_SINGLE_USEDEP}]
-		humming? ( ~dev-python/humming-kernels-0.1.18[${PYTHON_SINGLE_USEDEP}] )
+		humming? ( ~dev-python/humming-kernels-0.1.20[${PYTHON_SINGLE_USEDEP}] )
 		>=dev-python/fastsafetensors-0.3.3[${PYTHON_SINGLE_USEDEP}]
 		$(python_gen_cond_dep '
 			>=dev-python/numba-0.65.0[${PYTHON_USEDEP}]
 			~dev-python/nvidia-cutlass-dsl-4.8.0[${PYTHON_USEDEP}]
-			>=dev-python/nvidia-cudnn-frontend-1.31.0[${PYTHON_USEDEP}]
+			>=dev-python/nvidia-cudnn-frontend-1.33.0[${PYTHON_USEDEP}]
 			~dev-python/triton-bin-3.9.0[${PYTHON_USEDEP}]
 		')
 		dev-util/nvidia-cuda-toolkit:=
@@ -243,16 +250,11 @@ src_prepare() {
 	# stacked q/k/v name mapping collapses per-module LoRA entries
 	eapply "${FILESDIR}/vllm-9999-lora-no-stacked-name-mapping.patch"
 
-	# orjson is masked for removal (bug 988247): the three calls vLLM makes go
-	# to a json-based stand-in. A new unguarded import must fail the build, not
-	# the first request.
-	cp "${FILESDIR}/vllm-9999-json-compat.py" vllm/utils/_json_compat.py || die
-	local f
-	while IFS= read -r f; do
-		sed -i 's/^import orjson$/from vllm.utils import _json_compat as orjson/' "${f}" || die
-	done < <(grep -rlE '^import orjson$' vllm)
+	# orjson is masked for removal (bug 988247); upstream moved to meteorjson
+	# in 9681182045. A returning orjson import must fail the build, not the
+	# first request.
 	if grep -rnE '^[[:space:]]*(import|from)[[:space:]]+orjson' vllm; then
-		die "an orjson import survived the json stand-in; revisit vllm-9999-json-compat.py"
+		die "vllm imports orjson again; it is masked for removal (bug 988247)"
 	fi
 
 	# vllm's setup.py unconditionally wires the vllm-rs RustExtension.
