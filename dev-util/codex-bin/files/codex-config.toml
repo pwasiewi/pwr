@@ -1,3 +1,15 @@
 # System-wide defaults for codex; ~/.codex/config.toml overrides them.
 # Portage updates this copy, so do not offer upstream's own updater.
 check_for_update_on_startup = false
+
+# No usage data, feedback uploads or OpenTelemetry export unless a user asks for it.
+[analytics]
+enabled = false
+
+[feedback]
+enabled = false
+
+[otel]
+exporter = "none"
+trace_exporter = "none"
+metrics_exporter = "none"

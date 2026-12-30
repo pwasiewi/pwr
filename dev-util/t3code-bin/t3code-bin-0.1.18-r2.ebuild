@@ -86,6 +86,8 @@ src_install() {
 		export T3CODE_DISABLE_AUTO_UPDATE=true
 		# usage data: T3CODE_TELEMETRY_ENABLED=true turns it on
 		export T3CODE_TELEMETRY_ENABLED="\${T3CODE_TELEMETRY_ENABLED:-false}"
+		# OpenTelemetry traces: T3CODE_OTEL_SDK_DISABLED=false turns them on
+		export T3CODE_OTEL_SDK_DISABLED="\${T3CODE_OTEL_SDK_DISABLED:-true}"
 		exec "${EPREFIX}/opt/t3code/t3code" "\$@"
 	EOF
 	dobin "${T}"/t3code

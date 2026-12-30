@@ -1,5 +1,5 @@
 BDEPEND=net-misc/curl
-DEFINED_PHASES=install unpack
+DEFINED_PHASES=install postinst unpack
 DESCRIPTION=The open source AI coding agent
 EAPI=8
 HOMEPAGE=https://opencode.ai https://github.com/anomalyco/opencode
@@ -8,4 +8,4 @@ LICENSE=MIT
 PROPERTIES=live
 RESTRICT=mirror strip
 SLOT=0
-_md5_=434316464e64cd5e37fd4034ea9393f4
+_md5_=588c9a4fcdcad53b187d399519042643

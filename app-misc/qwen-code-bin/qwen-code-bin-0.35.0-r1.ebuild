@@ -58,6 +58,11 @@ src_install() {
 		exec /opt/qwen-code/bin/qwen "\$@"
 	EOF
 	dobin "${T}"/qwen
+
+	# No usage statistics (Alibaba RUM), telemetry or self-update by default;
+	# ~/.qwen/settings.json overrides these.
+	insinto /etc/qwen-code
+	doins "${FILESDIR}"/system-defaults.json
 }
 
 pkg_postinst() {

@@ -38,7 +38,7 @@ RESTRICT="mirror strip"
 
 [[ ${PV} == 9999 ]] && BDEPEND+=" net-misc/curl"
 
-QA_PREBUILT="usr/bin/opencode"
+QA_PREBUILT="opt/opencode/opencode"
 
 src_unpack() {
 	if [[ ${PV} == 9999 ]]; then
@@ -62,5 +62,19 @@ src_unpack() {
 }
 
 src_install() {
-	dobin opencode
+	exeinto /opt/opencode
+	doexe opencode
+
+	cat > "${T}"/opencode <<-EOF || die
+		#!/bin/sh
+		# Portage updates this copy; no usage reporting was found in 2.7.0.
+		export OPENCODE_DISABLE_AUTOUPDATE="\${OPENCODE_DISABLE_AUTOUPDATE:-1}"
+		exec "${EPREFIX}/opt/opencode/opencode" "\$@"
+	EOF
+	dobin "${T}"/opencode
+}
+
+pkg_postinst() {
+	ewarn "Without a configured provider OpenCode sends prompts to free models hosted at"
+	ewarn "opencode.ai. OPENCODE_DISABLE_FREE_MODELS=1 is upstream's switch against that."
 }

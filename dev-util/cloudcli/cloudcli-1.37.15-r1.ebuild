@@ -73,6 +73,13 @@ src_install() {
 	mkdir -p ${m}/@vscode/ripgrep/bin || die
 	ln -s "${EPREFIX}"/usr/bin/rg ${m}/@vscode/ripgrep/bin/rg || die
 
+	# Every start asks the npm registry for a newer version; updates come from
+	# Portage. The caller treats an error as "could not check".
+	local cli=dist-server/server/modules/cli/cli.module.js
+	sed -i "s|return execSync('npm show @cloudcli-ai/cloudcli version'.*|throw new Error('updates come from Portage');|" \
+		${cli} || die
+	grep -q "updates come from Portage" ${cli} || die "npm version check not found"
+
 	dodir /opt/cloudcli
 	cp -a dist dist-server node_modules package.json public server shared scripts \
 		"${ED}"/opt/cloudcli/ || die

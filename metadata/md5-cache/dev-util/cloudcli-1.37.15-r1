@@ -10,5 +10,5 @@ RDEPEND=dev-util/claude-code dev-util/codex-bin dev-vcs/git >=net-libs/nodejs-22
 RESTRICT=mirror network-sandbox strip test
 SLOT=0
 SRC_URI=https://registry.npmjs.org/@cloudcli-ai/cloudcli/-/cloudcli-1.37.15.tgz https://raw.githubusercontent.com/siteboon/claudecodeui/v1.37.15/package-lock.json -> cloudcli-1.37.15-package-lock.json
-_eclasses_=eapi9-pipestatus	d2c134036ac31c3085aebc9147f572bd	edo	e472083829a6e7ff43a197cf536728a2	edob	357e125b8c5cad0deccb625e537ea831	multiprocessing	45d0620f25c2f063ad6276ecd9ed9399	optfeature	58cc13bdc4e9a204077e1e7c9a1d7988	python-any-r1	891415dfe39ad9b41b461f2b86354af0	python-utils-r1	cbe123a11188819ffec431de2c5f2d5a	toolchain-funcs	58a918e3a42d0156f010dcfd43725be5
-_md5_=e5ddee14ac383a7053da9c1771a06d48
+_eclasses_=edob	357e125b8c5cad0deccb625e537ea831	edo	e472083829a6e7ff43a197cf536728a2	optfeature	58cc13bdc4e9a204077e1e7c9a1d7988	eapi9-pipestatus	d2c134036ac31c3085aebc9147f572bd	multiprocessing	45d0620f25c2f063ad6276ecd9ed9399	toolchain-funcs	58a918e3a42d0156f010dcfd43725be5	python-utils-r1	cbe123a11188819ffec431de2c5f2d5a	python-any-r1	891415dfe39ad9b41b461f2b86354af0
+_md5_=fd024f5bd9f04fcdeefce91c0c3cc3b1

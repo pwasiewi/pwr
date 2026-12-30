@@ -28,8 +28,8 @@ drop!); LIVE: only -9999 here. `inst` = installed version::repo.
 | app-misc/glow | 2.1.2-r1 |  | ONLY |  | 2.1.2-r1::pwr | github:charmbracelet/glow |
 | app-misc/keyd | 2.6.0-r1 |  | ONLY | 3 | 2.6.0-r1::pwr | github:rvaiya/keyd |
 | app-misc/openrgb | +9999 | 1.1 | LIVE | 2 | 9999::pwr | gitlab:CalcProgrammer1/OpenRGB |
-| app-misc/qwen-code | 0.35.0 +9999 |  | ONLY |  | 0.35.0::pwr | github:QwenLM/qwen-code |
-| app-misc/qwen-code-bin | 0.35.0 |  | ONLY |  |  | github:QwenLM/qwen-code |
+| app-misc/qwen-code | 0.35.0-r1 +9999 |  | ONLY | 1 | 0.35.0-r1::pwr | github:QwenLM/qwen-code |
+| app-misc/qwen-code-bin | 0.35.0-r1 |  | ONLY | 1 |  | github:QwenLM/qwen-code |
 | app-portage/portage-bashrc-mv | 23.1 |  | ONLY |  | 23.1::pwr | github:vaeth/portage-bashrc-mv |
 | app-shells/runtitle | 2.11 |  | ONLY |  | 2.11::pwr | github:vaeth/runtitle |
 | app-text/dvipsk | 2026.03.01_p77830 | 2026.03.01_p77830 | FORK |  | 2026.03.01_p77830::stuff |  |
@@ -153,26 +153,26 @@ drop!); LIVE: only -9999 here. `inst` = installed version::repo.
 | dev-util/agentshield | 1.6.0-r3 |  | ONLY | 4 | 1.6.0-r3::pwr | github:affaan-m/agentshield |
 | dev-util/claude-code | 2.1.358 | 2.1.355 | BUMP | 1 | 2.1.358::pwr | github:anthropics/claude-code |
 | dev-util/claude-mem | 17.2.1_p1-r1 |  | ONLY |  | 17.2.1_p1-r1::pwr | github:pwasiewi/claude-mem |
-| dev-util/cloudcli | 1.37.15 |  | ONLY |  | 1.37.15::pwr | github:siteboon/claudecodeui |
+| dev-util/cloudcli | 1.37.15-r1 |  | ONLY |  | 1.37.15-r1::pwr | github:siteboon/claudecodeui |
 | dev-util/codeql-bin | 2.25.6 |  | ONLY |  | 2.25.6::pwr | github:github/codeql-cli-binaries |
-| dev-util/codex-bin | 0.180.0 |  | ONLY | 1 | 0.180.0::pwr | github:openai/codex |
+| dev-util/codex-bin | 0.180.0-r1 |  | ONLY | 1 | 0.180.0-r1::pwr | github:openai/codex |
 | dev-util/ctxlint | 1.1.2_p20260413-r1 |  | ONLY | 1 | 1.1.2_p20260413-r1::pwr | github:ctxlint/Ctxlint |
 | dev-util/ctxlint-yaw | 0.29.0-r1 |  | ONLY | 3 | 0.29.0-r1::pwr | github:YawLabs/ctxlint |
 | dev-util/dbt-core | 1.11.8 +9999 |  | ONLY |  | 1.11.8::pwr | github:dbt-labs/dbt-core |
 | dev-util/dbt-extractor | 0.6.0 +9999 |  | ONLY |  | 0.6.0::pwr | github:dbt-labs/dbt-extractor |
-| dev-util/emdash-bin | 1.2.34 |  | ONLY |  | 1.2.34::pwr | github:generalaction/emdash |
+| dev-util/emdash-bin | 1.2.34 |  | ONLY |  |  | github:generalaction/emdash |
 | dev-util/h5i | 0.5.0 +9999 |  | ONLY |  | 0.5.0::pwr | github:h5i-dev/h5i |
 | dev-util/hyprwayland-scanner | 0.4.6 |  | ONLY |  | 0.4.6::pwr | github:hyprwm/hyprwayland-scanner |
 | dev-util/nvidia-cuda-toolkit | 13.3.1 | 13.4.3 | OLDER | 4 | 13.5.1::stuff |  |
-| dev-util/opencode-bin | 2.7.0 +9999 |  | ONLY |  |  | github:anomalyco/opencode |
-| dev-util/orca-ide-bin | 1.4.328 |  | ONLY |  | 1.4.328::pwr | github:stablyai/orca |
+| dev-util/opencode-bin | 2.7.0-r1 +9999 |  | ONLY |  |  | github:anomalyco/opencode |
+| dev-util/orca-ide-bin | 1.4.328 |  | ONLY |  |  | github:stablyai/orca |
 | dev-util/postman | 11.72.8 |  | ONLY |  | 11.72.8::pwr | github:postmanlabs/postman-app-support |
 | dev-util/prettier | 3.9.6 |  | ONLY | 1 | 3.9.6::pwr | github:prettier/prettier |
 | dev-util/semgrep-core-bin | 1.75.0 |  | ONLY |  | 1.75.0::pwr | github:returntocorp/semgrep |
 | dev-util/skil-lock | 0.2.5 |  | ONLY | 1 | 0.2.5::pwr | github:skills-lock/skil-lock |
 | dev-util/skillspector-static | 2.13.7-r2 |  | ONLY | 2 | 2.13.7-r2::pwr | github:NVIDIA/SkillSpector |
 | dev-util/sqlfluff | 4.2.2 |  | ONLY |  | 4.2.2::pwr | pypi:sqlfluff |
-| dev-util/t3code-bin | 0.1.18-r1 |  | ONLY |  | 0.1.18::pwr | github:pingdotgg/t3code |
+| dev-util/t3code-bin | 0.1.18-r2 |  | ONLY |  | 0.1.18-r2::pwr | github:pingdotgg/t3code |
 | dev-util/therock-bin | 7.14.0 |  | ONLY |  |  | github:ROCm/TheRock |
 | dev-util/tracee | +9999 |  | ONLY | 5 | 9999::pwr | github:aquasecurity/tracee |
 | dev-util/xrt | 2.23.0 +9999 |  | ONLY | 1 | 999999::pwr | github:Xilinx/XRT |
