@@ -17,6 +17,8 @@
     <flag name="glm5next">Build the GLM-5.3-Flash model</flag>
     <flag name="hy4flash">Build the Hy4-flash model</flag>
     <flag name="inkling2">Build the Inkling 2 Mini model</flag>
+    <flag name="mistral5">Build the Mistral 5 Nano model</flag>
+    <flag name="museglimmer">Build the Muse Glimmer 1.5 30B model</flag>
     <flag name="qwen35">Build the Qwen3.8-27B model</flag>
     <flag name="qwen35moe">Build the Qwen3.6-35B-A3B model</flag>
     <flag name="qwen4exp">Build the Qwen3.8-Flash-Next model</flag>
