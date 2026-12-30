@@ -1,0 +1,40 @@
+# One remaining defect in the vLLM direct LoRA hot-load path (GRPO
+# fast_inference).
+#
+# (The former first half of this patch — gate_proj lora_A/lora_B appended
+# TWICE for the gate_up stacked slots, up_proj weights never reaching vLLM —
+# was merged upstream verbatim, "mlp.  up_proj" spacing and all; dropped here
+# 2026-08-08 when the stale hunks began failing against HEAD.)
+#
+# load_lora_directly: `vllm_lora_B.copy_(model_lora_B); vllm_lora_B *= s`
+# corrupts the TRAINING weights when the vLLM slot aliases the training
+# tensor (zero-copy): copy_ is a self-copy no-op and the in-place scale
+# compounds (x s^8 per optimizer step observed on Phi-4-mini, 2026-07-24 —
+# "bug (c)": rollouts rot coherent -> gibberish -> token loops in ~5 steps).
+# No scaling scheme is correct on a shared buffer, so raise loudly and
+# require lora_alpha == lora_rank (s == 1) instead of corrupting silently.
+Respun 2026-11-02 against unsloth-zoo 20c41247 (context only, no fuzz).
+
+diff --git a/unsloth_zoo/vllm_utils.py b/unsloth_zoo/vllm_utils.py
+index 43d68675..46304192 100644
+--- a/unsloth_zoo/vllm_utils.py
++++ b/unsloth_zoo/vllm_utils.py
+@@ -5728,6 +5728,18 @@ def load_lora_directly(model):
+ 
+     # Must also scale B with scaling since vLLM does this
+     for model_lora_B, (vllm_lora_B, s) in zip(model_loras_B, vllm_loras_B):
++        if s is not None and vllm_lora_B.data_ptr() == model_lora_B.data_ptr():
++            # Zero-copy slot: the vLLM buffer ALIASES the training tensor. copy_ is
++            # then a self-copy no-op and the in-place scale compounds s onto the
++            # TRAINING weights on every load (x s^8 per optimizer step observed),
++            # rotting rollouts into gibberish. No scaling scheme is correct on a
++            # shared buffer, so hard-require s == 1 instead of corrupting silently.
++            raise RuntimeError(
++                "Unsloth Zoo: vLLM LoRA-B slot aliases the training tensor while "
++                f"lora scaling == {s} != 1. In-place scaling would corrupt the "
++                "training weights (compounds every load). Set lora_alpha == "
++                "lora_rank (and rescale learning_rate to compensate)."
++            )
+         vllm_lora_B.copy_(model_lora_B, non_blocking = True)
+         if s is not None: vllm_lora_B *= s
+     pass

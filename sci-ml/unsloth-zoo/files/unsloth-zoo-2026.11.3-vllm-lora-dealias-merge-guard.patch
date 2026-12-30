@@ -1,0 +1,165 @@
+Fix GRPO LoRA corruption family: de-alias vLLM hot-load tensors (bug c/d root)
+and harden the merged_16bit save path against finite-garbage corruption.
+
+Failure signatures fixed:
+1. Rollouts rot coherent -> gibberish -> single-token loops within ~5 steps
+   when lora_alpha != lora_rank and real (non-zero) lora_B updates flow;
+   |B|max on the TRAINING side grows x s^8 per optimizer step (x256 for s=2).
+   Cause: load_lora() shipped LIVE training tensors inside
+   LoRARequest(lora_tensors=...). vLLM's LoRAModel.from_lora_tensors stores
+   tensor.to(device, dtype), a NO-OP (same storage) when device+dtype match,
+   and LoRALayerWeights.optimize() then runs `lora_b *= scaling` IN-PLACE on
+   the aliased training weight, once per hot-load (8 generation rounds/step).
+   Fix: ship detached clones (a few MB per hot-load), created under
+   inference_mode(False) so the engine's later in-place scaling does not
+   trip "Inplace update to inference tensor outside InferenceMode".
+2. In-training save_pretrained_merged(..., "merged_16bit") with the vLLM
+   engine alive emits a model whose LoRA-bearing modules carry finite garbage
+   ~1e12+ (observed on o_proj/down_proj) while the checkpoint on disk is
+   clean. create_lora_statistics stored LIVE GPU references and _merge_lora
+   read them only later, mid-merge, racing the allocator churn.
+   Fix: snapshot lora_A/lora_B/magnitude to CPU at capture time, plus a
+   magnitude tripwire in _merge_lora (|W_merged| vs |W_base|) because the
+   existing isfinite gate cannot catch finite garbage. The tripwire uses
+   torch.aminmax (fused reduction), not amax(abs(W)), to avoid a full-size
+   float32 intermediate that could OOM merges of embed_tokens/lm_head.
+
+Upstream PR: https://github.com/unslothai/unsloth-zoo/pull/951
+Applies after unsloth-zoo-9999-vllm-lora-skip-ref-adapter.patch
+(same hunk region in load_lora).
+
+Respun 2026-10-16 against unsloth-zoo 4bc093a0: load_lora body moved into
+_build_lora_request (merged-rollout work); create_lora_statistics rewritten
+adapter-generic by d01c44cf (#1539). Same three snapshot points (lora_A,
+lora_B, magnitude); lora_B_bias and lora_embedding_A/B views stay live.
+Respun 2026-11-02 against unsloth-zoo 20c41247: tensors come from _lora_state_dict()
+(FSDP2 gather, #2180); upstream's fp32 upcast of trainable params
+(test_vllm_lora_dtype_alias_guard.py) prevents the alias only while the engine
+dtype differs, so the clone stays.
+
+diff --git a/unsloth_zoo/saving_utils.py b/unsloth_zoo/saving_utils.py
+index 1de98123..d5cd03bc 100644
+--- a/unsloth_zoo/saving_utils.py
++++ b/unsloth_zoo/saving_utils.py
+@@ -445,6 +445,15 @@ def _is_bnb_4bit_base(module):
+ pass
+ 
+ 
++def _absmax(t):
++    # max|t| via a single fused reduction. torch.abs(t) would materialize a
++    # second full-size float32 tensor (multi-GB for embed_tokens / lm_head /
++    # fused expert weights) and could OOM a merge that otherwise fits.
++    amin, amax = torch.aminmax(t)
++    return max(abs(amin.item()), abs(amax.item()))
++pass
++
++
+ def _merge_lora(W, lora_stats, name, use_dequant_base = False):
+     if lora_stats.lora_A is None or lora_stats.lora_B is None: return W
+     # Reached when a model adapts a Conv2d sharing a name with a linear (e.g. `proj`); otherwise addmm_ fails with an opaque 'mat1 must be a matrix' error.
+@@ -479,6 +488,7 @@ def _merge_lora(W, lora_stats, name, use_dequant_base = False):
+             W = W_dq
+         # A shape mismatch is structural (e.g. vocab resize), not a dequant failure, so keep the 16bit W and let the resize path reconcile it.
+     W = W.to(device, dtype = torch.float32, non_blocking = True)
++    W_base_absmax = _absmax(W)
+     lora_B = lora_stats.lora_B.to(device, dtype = torch.float32, non_blocking = True)
+     lora_A = lora_stats.lora_A.to(device, dtype = torch.float32, non_blocking = True)
+     module = getattr(lora_stats, "module", None)
+@@ -507,6 +517,18 @@ def _merge_lora(W, lora_stats, name, use_dequant_base = False):
+         W = (magnitude / weight_norm).unsqueeze(1) * W
+     if not torch.isfinite(torch.amax(W)).item():
+         raise ValueError('Unsloth: Merge failed as there are infinite elements in ' + name)
++    # Recycled-memory corruption (e.g. merging while a colocated vLLM engine is
++    # still alive) folds FINITE garbage (~1e12+) into the export, which the
++    # isfinite gate above cannot catch. A healthy LoRA delta cannot inflate the
++    # merged magnitude by orders of magnitude over the base weight.
++    W_absmax = _absmax(W)
++    if W_absmax > max(64.0 * W_base_absmax, 1e4):
++        raise ValueError(
++            f"Unsloth: Merge failed for {name}: merged |W|max = {W_absmax:.3e} vs "
++            f"base |W|max = {W_base_absmax:.3e}. The LoRA weights read at merge "
++            "time look like recycled/corrupted GPU memory. Re-merge offline from "
++            "the last checkpoint (do not merge with a live vLLM engine)."
++        )
+     return W.t().contiguous() if flip else W
+ pass
+ 
+@@ -717,6 +739,23 @@ def _get_lora_scaling(module):
+ pass
+ 
+ 
++def _snapshot_lora_weight(weight):
++    # Snapshot LoRA factors to CPU at capture time. create_lora_statistics used
++    # to store LIVE GPU references, and _merge_lora reads them only later while
++    # the merge allocates/frees GBs of VRAM (and, under fast_inference, while
++    # the vLLM engine still owns part of the pool). If a tensor's storage gets
++    # recycled in between, the merge folds finite garbage (~1e12+) into the
++    # export while the checkpoint on disk stays clean. A CPU copy of a LoRA
++    # factor is a few MB and pins the values read at entry.
++    # inference_mode(False): create_lora_statistics runs under
++    # @torch.inference_mode; without this the snapshot would be an inference
++    # tensor (the original code stored plain Parameters), and downstream code
++    # outside inference mode may reject inference tensors.
++    with torch.inference_mode(False):
++        return weight.detach().to("cpu", copy = True)
++pass
++
++
+ @torch.inference_mode
+ def create_lora_statistics(model, merge_into_original = False, return_state_dict = True):
+     # All Unsloth Zoo code licensed under LGPLv3
+@@ -744,14 +783,14 @@ def create_lora_statistics(model, merge_into_original = False, return_state_dict
+             expand_module_keys(name, module, remove_keys)
+             if adapter != _get_active_adapter(inner_model.get_submodule(key)): continue
+             if kind == "lora_A":
+-                lora_weights[key].lora_A = module.weight
++                lora_weights[key].lora_A = _snapshot_lora_weight(module.weight)
+                 lora_A_count += 1
+             elif kind == "lora_B":
+-                lora_weights[key].lora_B = module.weight
++                lora_weights[key].lora_B = _snapshot_lora_weight(module.weight)
+                 lora_weights[key].lora_B_bias = module.bias
+                 lora_B_count += 1
+             else:
+-                lora_weights[key].magnitude = module.weight
++                lora_weights[key].magnitude = _snapshot_lora_weight(module.weight)
+ 
+         elif name.endswith((".lora_embedding_A", ".lora_embedding_B")):
+             # PEFT Embedding delta (B_e @ A_e).T == Linear form with lora_B = A_e.T, lora_A = B_e.T.
+diff --git a/unsloth_zoo/vllm_utils.py b/unsloth_zoo/vllm_utils.py
+index 01f829db..43d68675 100644
+--- a/unsloth_zoo/vllm_utils.py
++++ b/unsloth_zoo/vllm_utils.py
+@@ -7299,8 +7299,30 @@ def _build_lora_request(model, save_directory, load_tensors, lora_request_id, ex
+         # its keys (e.g. ...lora_A.ref.weight) survive the .default strip
+         # and vLLM's parse_fine_tuned_lora_name() raises
+         # "... is unsupported LoRA weight".
+-        state_dict = {k.replace(".default", ""):v for k, v in _lora_state_dict(model).items()
+-                      if ".lora_A.default." in k or ".lora_B.default." in k}
++        # Ship CLONES, never the live training tensors. vLLM's
++        # LoRAModel.from_lora_tensors stores `tensor.to(device, dtype)`,
++        # which is a NO-OP (same storage) when device+dtype already match,
++        # so the engine would hold ALIASES of the training weights:
++        # (1) LoRALayerWeights.optimize() then runs `lora_b *= scaling`
++        #     in-place -> with lora_alpha != lora_rank the TRAINING weights
++        #     get multiplied by s on every hot-load (s^8 per GRPO step
++        #     observed; rollouts rot to gibberish within ~5 steps);
++        # (2) the engine's adapter registry keeps live references into
++        #     training memory, so later readers (save_pretrained_merged with
++        #     the engine alive) race the engine's allocator churn.
++        # A LoRA-sized clone (a few MB) per hot-load is negligible.
++        # inference_mode(False): load_lora runs under @torch.inference_mode,
++        # so a plain clone would be an inference tensor and vLLM's later
++        # in-place LoRALayerWeights.optimize() scaling (`lora_b *= scaling`)
++        # would raise "Inplace update to inference tensor outside
++        # InferenceMode" on dispatch paths that do not wrap _load_adapter in
++        # inference mode.
++        with torch.inference_mode(False):
++            state_dict = {
++                k.replace(".default", ""): v.detach().clone()
++                for k, v in _lora_state_dict(model).items()
++                if ".lora_A.default." in k or ".lora_B.default." in k
++            }
+         if exclude:
+             # Folded into the base weights already: sending them too would apply the delta twice.
+             state_dict = {k: v for k, v in state_dict.items() if re.split(r"\.lora_[AB]\.", k)[0] not in exclude}
