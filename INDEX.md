@@ -28,8 +28,8 @@ drop!); LIVE: only -9999 here. `inst` = installed version::repo.
 | app-misc/glow | 2.1.2-r1 |  | ONLY |  | 2.1.2-r1::pwr | github:charmbracelet/glow |
 | app-misc/keyd | 2.6.0-r1 |  | ONLY | 3 | 2.6.0-r1::pwr | github:rvaiya/keyd |
 | app-misc/openrgb | +9999 | 1.1 | LIVE | 2 | 9999::pwr | gitlab:CalcProgrammer1/OpenRGB |
-| app-misc/qwen-code | 0.25.3 +9999 |  | ONLY |  | 9999::pwr | github:QwenLM/qwen-code |
-| app-misc/qwen-code-bin | 0.25.3 |  | ONLY |  |  | github:QwenLM/qwen-code |
+| app-misc/qwen-code | 0.35.0 +9999 |  | ONLY |  | 9999::pwr | github:QwenLM/qwen-code |
+| app-misc/qwen-code-bin | 0.35.0 |  | ONLY |  |  | github:QwenLM/qwen-code |
 | app-portage/portage-bashrc-mv | 23.1 |  | ONLY |  | 23.1::pwr | github:vaeth/portage-bashrc-mv |
 | app-shells/runtitle | 2.11 |  | ONLY |  | 2.11::pwr | github:vaeth/runtitle |
 | app-text/dvipsk | 2026.03.01_p77830 | 2026.03.01_p77830 | FORK |  | 2026.03.01_p77830::stuff |  |
@@ -154,7 +154,7 @@ drop!); LIVE: only -9999 here. `inst` = installed version::repo.
 | dev-util/claude-code | 2.1.358 | 2.1.355 | BUMP | 1 | 2.1.358::pwr | github:anthropics/claude-code |
 | dev-util/claude-mem | 17.2.1_p1-r1 |  | ONLY |  | 17.2.1_p1-r1::pwr | github:pwasiewi/claude-mem |
 | dev-util/codeql-bin | 2.25.6 |  | ONLY |  | 2.25.6::pwr | github:github/codeql-cli-binaries |
-| dev-util/codex-bin | 0.180.0 |  | ONLY | 1 |  | github:openai/codex |
+| dev-util/codex-bin | 0.180.0 |  | ONLY | 1 | 0.180.0::pwr | github:openai/codex |
 | dev-util/ctxlint | 1.1.2_p20260413-r1 |  | ONLY | 1 | 1.1.2_p20260413-r1::pwr | github:ctxlint/Ctxlint |
 | dev-util/ctxlint-yaw | 0.29.0-r1 |  | ONLY | 3 | 0.29.0-r1::pwr | github:YawLabs/ctxlint |
 | dev-util/dbt-core | 1.11.8 +9999 |  | ONLY |  | 1.11.8::pwr | github:dbt-labs/dbt-core |
@@ -162,7 +162,7 @@ drop!); LIVE: only -9999 here. `inst` = installed version::repo.
 | dev-util/h5i | 0.5.0 +9999 |  | ONLY |  | 0.5.0::pwr | github:h5i-dev/h5i |
 | dev-util/hyprwayland-scanner | 0.4.6 |  | ONLY |  | 0.4.6::pwr | github:hyprwm/hyprwayland-scanner |
 | dev-util/nvidia-cuda-toolkit | 13.3.1 | 13.4.3 | OLDER | 4 | 13.5.1::stuff |  |
-| dev-util/opencode-bin | 1.17.18 +9999 |  | ONLY |  |  | github:anomalyco/opencode |
+| dev-util/opencode-bin | 2.7.0 +9999 |  | ONLY |  |  | github:anomalyco/opencode |
 | dev-util/postman | 11.72.8 |  | ONLY |  | 11.72.8::pwr | github:postmanlabs/postman-app-support |
 | dev-util/prettier | 3.9.6 |  | ONLY | 1 | 3.9.6::pwr | github:prettier/prettier |
 | dev-util/semgrep-core-bin | 1.75.0 |  | ONLY |  | 1.75.0::pwr | github:returntocorp/semgrep |
