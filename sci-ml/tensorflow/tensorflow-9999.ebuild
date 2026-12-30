@@ -59,7 +59,7 @@ COMMON_DEPEND="
 	net-misc/curl
 	cuda? (
 		dev-libs/cudnn
-		>=dev-util/nvidia-cuda-toolkit-13
+		>=dev-util/nvidia-cuda-toolkit-13:=
 	)
 "
 DEPEND="${COMMON_DEPEND}"
