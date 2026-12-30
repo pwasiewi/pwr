@@ -77,6 +77,8 @@ src_install() {
 	dodir /opt
 	cp -a opt/t3code "${ED}"/opt/ || die
 	fowners -R root:root /opt/t3code
+	# upstream packs resources/server-compile-cache as 0600
+	fperms -R a+rX,go-w /opt/t3code
 	use suid && fperms 4711 /opt/t3code/chrome-sandbox
 
 	cat > "${T}"/t3code <<-EOF || die
@@ -92,4 +94,11 @@ src_install() {
 	newmenu usr/share/applications/t3code.desktop com.t3tools.T3Code.desktop
 	insinto /usr/share/icons
 	doins -r usr/share/icons/hicolor
+}
+
+pkg_postinst() {
+	xdg_pkg_postinst
+	elog "T3 Code starts agents with full access by default. To be asked instead, put"
+	elog "  {\"defaultRuntimeMode\":\"approval-required\"}"
+	elog "into ~/.t3/userdata/settings.json before the first start, or change it in Settings."
 }

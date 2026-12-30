@@ -92,3 +92,10 @@ src_install() {
 	insinto /usr/share/icons
 	doins -r usr/share/icons/hicolor
 }
+
+pkg_postinst() {
+	xdg_pkg_postinst
+	ewarn "Emdash adds its own hooks to ~/.claude/settings.json and ~/.codex/config.toml"
+	ewarn "when you start agent tasks. To keep your configuration untouched, start it with"
+	ewarn "CLAUDE_CONFIG_DIR and CODEX_HOME set to copies."
+}

@@ -92,6 +92,9 @@ src_install() {
 
 pkg_postinst() {
 	xdg_pkg_postinst
+	ewarn "By default Orca adds its own hooks to ~/.claude/settings.json and starts agents"
+	ewarn "without permission prompts. Both can be changed in its settings; to keep your"
+	ewarn "configuration untouched, start it with CLAUDE_CONFIG_DIR and CODEX_HOME set to copies."
 	optfeature "letting agents drive desktop applications" \
 		"dev-python/pygobject x11-misc/xdotool x11-misc/xclip"
 }
