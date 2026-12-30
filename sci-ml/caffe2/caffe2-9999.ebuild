@@ -46,7 +46,7 @@ SLOT="0"
 KEYWORDS=""
 PROPERTIES="live"
 IUSE="cuda cusparselt distributed fbgemm flash gloo kineto memefficient
-	mimalloc mkl mpi nccl nnpack +numpy onednn openblas opencl openmp qnnpack
+	mimalloc mkl mpi nccl +numpy onednn openblas opencl openmp qnnpack
 	rocm xnnpack"
 RESTRICT="test"
 REQUIRED_USE="
@@ -83,13 +83,8 @@ RDEPEND="
 	)
 	fbgemm? ( >=sci-ml/FBGEMM-1.4 )
 	gloo? ( >=sci-ml/gloo-2025.06.04[cuda?,rocm?] )
-	kineto? ( ~sci-ml/kineto-0.4.0_p20260323 )
 	mimalloc? ( dev-libs/mimalloc )
 	mpi? ( virtual/mpi )
-	nnpack? (
-		sci-ml/NNPACK
-		dev-libs/pthreadpool
-	)
 	numpy? ( $(python_gen_cond_dep '
 		dev-python/numpy[${PYTHON_USEDEP}]
 	') )
@@ -120,6 +115,7 @@ RDEPEND="
 	distributed? (
 		!rocm? ( sci-ml/tensorpipe[cuda?] )
 		dev-cpp/cpp-httplib:=
+		dev-libs/libuv:=
 	)
 	xnnpack? (
 		>=sci-ml/XNNPACK-2024.11
@@ -156,11 +152,6 @@ DEPEND="
 # except removekineto below which is 9999-only (see comment there).
 PATCHES=(
 	"${FILESDIR}"/${PN}-2.5.1-unbundle_fmt.patch.xz
-	# 9999-only: #193223/#198813 ("Enable Kineto tests") wrapped the
-	# add_subdirectory(KINETO_SOURCE_DIR) block in cmake/Dependencies.cmake
-	# in output-dir/gtest save/restore lines; the 2.5.1 hunk lost its context.
-	# Same change otherwise (respun 2026-10-16 on v2.15.0-rc5).
-	"${FILESDIR}"/${PN}-9999-unbundle_kineto.patch.xz
 	# 9999-only: pytorch HEAD renamed ${Torch_SOURCE_DIR} to
 	# ${CMAKE_SOURCE_DIR} in the PocketFFT block, so the 2.8.0 patch that the
 	# released ebuilds still use no longer applies here.
@@ -177,7 +168,8 @@ PATCHES=(
 	"${FILESDIR}"/${PN}-2.12.0-aotriton-fixes.patch.xz
 	"${FILESDIR}"/${PN}-2.8.0-rocm-minus-flash.patch.xz
 	"${FILESDIR}"/${PN}-2.12.0-rocm-distributed-link.patch.xz
-	"${FILESDIR}"/${PN}-2.9.1-torch_cpu.patch.xz
+	# 9999-only: v2.16.0 dropped the mobile block around this hunk's context.
+	"${FILESDIR}"/${PN}-9999-torch_cpu.patch.xz
 	# 9999-only: upstream inserted the CUPTI/perfetto block where this hunk's
 	# trailing context used to be (install(DIRECTORY ...)), in caffe2/
 	# CMakeLists.txt. Identical to the 2.10.0 patch otherwise.
@@ -185,6 +177,8 @@ PATCHES=(
 	# into add_compile_definitions(TORCH_USE_LIBUV). The old file's third
 	# top-level CMakeLists.txt hunk (drop -Werror=format) was out of order and
 	# silently skipped by patch(1) even at e6fbf0c, so it is not carried.
+	# Respun 2026-12-30 on v2.16.0: NNPACK is gone upstream, and libuv (built
+	# from the tensorpipe submodule there) now links dev-libs/libuv instead.
 	"${FILESDIR}"/${PN}-9999-gentoo.patch.xz
 	# 9999-only: #199064 made USE_MIMALLOC a real option (WIN32/aarch64
 	# default), so the top-level CMakeLists.txt hunk that dropped the forced
@@ -368,6 +362,7 @@ src_configure() {
 		-DUSE_GLOG=ON
 		-DUSE_GLOO=$(usex gloo)
 		-DUSE_ITT=OFF
+		# since v2.16.0 kineto lives in torch/csrc/profiler/kineto, not a submodule
 		-DUSE_KINETO=$(usex kineto)
 		-DUSE_KLEIDIAI=OFF # TODO
 		-DUSE_MAGMA=OFF # TODO: In GURU as sci-libs/magma
@@ -376,7 +371,6 @@ src_configure() {
 		-DUSE_MKLDNN=$(usex onednn)
 		-DUSE_MPI=$(usex mpi)
 		-DUSE_NCCL=OFF
-		-DUSE_NNPACK=$(usex nnpack)
 		-DUSE_NUMA=OFF
 		-DUSE_NUMPY=$(usex numpy)
 		-DUSE_OPENCL=$(usex opencl)
