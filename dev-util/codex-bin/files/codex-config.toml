@@ -1,0 +1,3 @@
+# System-wide defaults for codex; ~/.codex/config.toml overrides them.
+# Portage updates this copy, so do not offer upstream's own updater.
+check_for_update_on_startup = false

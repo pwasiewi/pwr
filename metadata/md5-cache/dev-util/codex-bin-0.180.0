@@ -1,0 +1,11 @@
+DEFINED_PHASES=install
+DESCRIPTION=Codex CLI - OpenAI's coding agent for the terminal (prebuilt)
+EAPI=8
+HOMEPAGE=https://github.com/openai/codex
+KEYWORDS=-* ~amd64 ~arm64
+LICENSE=Apache-2.0 Apache-2.0-with-LLVM-exceptions BSD-2 BSD Boost-1.0 CC0-1.0 CDLA-Permissive-2.0 ISC LGPL-2+ LGPL-2.1+ MIT MPL-2.0 Unicode-3.0 ZLIB
+RDEPEND=!dev-util/codex
+RESTRICT=mirror strip
+SLOT=0
+SRC_URI=amd64? ( https://github.com/openai/codex/releases/download/rust-v0.180.0/codex-package-x86_64-unknown-linux-musl.tar.gz -> codex-bin-0.180.0-amd64.tar.gz ) arm64? ( https://github.com/openai/codex/releases/download/rust-v0.180.0/codex-package-aarch64-unknown-linux-musl.tar.gz -> codex-bin-0.180.0-arm64.tar.gz )
+_md5_=9a60ff31b752046911aaed50d3cc1566
