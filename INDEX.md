@@ -164,7 +164,7 @@ drop!); LIVE: only -9999 here. `inst` = installed version::repo.
 | dev-util/h5i | 0.5.0 +9999 |  | ONLY |  | 0.5.0::pwr | github:h5i-dev/h5i |
 | dev-util/hyprwayland-scanner | 0.4.6 |  | ONLY |  | 0.4.6::pwr | github:hyprwm/hyprwayland-scanner |
 | dev-util/nvidia-cuda-toolkit | 13.3.1 | 13.4.3 | OLDER | 4 | 13.5.1::stuff |  |
-| dev-util/opencode-bin | 2.7.0-r1 +9999 |  | ONLY |  |  | github:anomalyco/opencode |
+| dev-util/opencode-bin | 2.7.0-r2 +9999 |  | ONLY |  |  | github:anomalyco/opencode |
 | dev-util/orca-ide-bin | 1.4.328 |  | ONLY |  |  | github:stablyai/orca |
 | dev-util/postman | 11.72.8 |  | ONLY |  | 11.72.8::pwr | github:postmanlabs/postman-app-support |
 | dev-util/prettier | 3.9.6 |  | ONLY | 1 | 3.9.6::pwr | github:prettier/prettier |

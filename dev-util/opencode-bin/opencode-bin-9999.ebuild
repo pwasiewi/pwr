@@ -69,12 +69,15 @@ src_install() {
 		#!/bin/sh
 		# Portage updates this copy; no usage reporting was found in 2.7.0.
 		export OPENCODE_DISABLE_AUTOUPDATE="\${OPENCODE_DISABLE_AUTOUPDATE:-1}"
+		# Without a provider opencode sends prompts to free models at opencode.ai;
+		# OPENCODE_DISABLE_FREE_MODELS=0 allows that again.
+		export OPENCODE_DISABLE_FREE_MODELS="\${OPENCODE_DISABLE_FREE_MODELS:-1}"
 		exec "${EPREFIX}/opt/opencode/opencode" "\$@"
 	EOF
 	dobin "${T}"/opencode
 }
 
 pkg_postinst() {
-	ewarn "Without a configured provider OpenCode sends prompts to free models hosted at"
-	ewarn "opencode.ai. OPENCODE_DISABLE_FREE_MODELS=1 is upstream's switch against that."
+	elog "The free models hosted at opencode.ai are switched off, because prompts would go"
+	elog "there without a login. Configure a provider, or set OPENCODE_DISABLE_FREE_MODELS=0."
 }
