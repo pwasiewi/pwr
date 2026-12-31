@@ -160,12 +160,12 @@ drop!); LIVE: only -9999 here. `inst` = installed version::repo.
 | dev-util/ctxlint-yaw | 0.29.0-r1 |  | ONLY | 3 | 0.29.0-r1::pwr | github:YawLabs/ctxlint |
 | dev-util/dbt-core | 1.11.8 +9999 |  | ONLY |  | 1.11.8::pwr | github:dbt-labs/dbt-core |
 | dev-util/dbt-extractor | 0.6.0 +9999 |  | ONLY |  | 0.6.0::pwr | github:dbt-labs/dbt-extractor |
-| dev-util/emdash-bin | 1.2.34 |  | ONLY |  |  | github:generalaction/emdash |
+| dev-util/emdash-bin | 1.2.34-r1 |  | ONLY |  |  | github:generalaction/emdash |
 | dev-util/h5i | 0.5.0 +9999 |  | ONLY |  | 0.5.0::pwr | github:h5i-dev/h5i |
 | dev-util/hyprwayland-scanner | 0.4.6 |  | ONLY |  | 0.4.6::pwr | github:hyprwm/hyprwayland-scanner |
 | dev-util/nvidia-cuda-toolkit | 13.3.1 | 13.4.3 | OLDER | 4 | 13.5.1::stuff |  |
 | dev-util/opencode-bin | 2.7.0-r2 +9999 |  | ONLY |  |  | github:anomalyco/opencode |
-| dev-util/orca-ide-bin | 1.4.328 |  | ONLY |  |  | github:stablyai/orca |
+| dev-util/orca-ide-bin | 1.4.328-r1 |  | ONLY |  |  | github:stablyai/orca |
 | dev-util/postman | 11.72.8 |  | ONLY |  | 11.72.8::pwr | github:postmanlabs/postman-app-support |
 | dev-util/prettier | 3.9.6 |  | ONLY | 1 | 3.9.6::pwr | github:prettier/prettier |
 | dev-util/semgrep-core-bin | 1.75.0 |  | ONLY |  | 1.75.0::pwr | github:returntocorp/semgrep |

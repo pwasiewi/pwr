@@ -84,6 +84,11 @@ src_install() {
 		#!/bin/sh
 		# usage data: TELEMETRY_ENABLED=true turns it on
 		export TELEMETRY_ENABLED="\${TELEMETRY_ENABLED:-false}"
+		# No usage hosts and no spelling dictionaries from Google;
+		# EMDASH_ALLOW_DOWNLOADS=1 lifts this.
+		if [ "\${EMDASH_ALLOW_DOWNLOADS:-0}" != 1 ]; then
+			set -- "--host-resolver-rules=MAP *.gvt1.com ~NOTFOUND, MAP *.posthog.com ~NOTFOUND" "\$@"
+		fi
 		exec "${EPREFIX}/opt/Emdash/Emdash" "\$@"
 	EOF
 	dobin "${T}"/emdash

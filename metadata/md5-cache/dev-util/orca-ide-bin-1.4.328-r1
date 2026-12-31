@@ -12,4 +12,4 @@ RESTRICT=mirror strip
 SLOT=0
 SRC_URI=amd64? ( https://github.com/stablyai/orca/releases/download/v1.4.328/orca-ide_1.4.328_amd64.deb ) arm64? ( https://github.com/stablyai/orca/releases/download/v1.4.328/orca-ide_1.4.328_arm64.deb )
 _eclasses_=desktop	e447b5f77146d69797e9f03ff177f3f1	optfeature	58cc13bdc4e9a204077e1e7c9a1d7988	eapi9-pipestatus	d2c134036ac31c3085aebc9147f572bd	multiprocessing	45d0620f25c2f063ad6276ecd9ed9399	toolchain-funcs	58a918e3a42d0156f010dcfd43725be5	unpacker	4332a3f8fa974013f54f3bf39bab0de4	xdg-utils	42869b3c8d86a70ef3cf75165a395e09	xdg	3ef49a87c52c8b77c476351195dfe575
-_md5_=09052dd7522bad01b5e8661b7f6c05a2
+_md5_=c9656116ad772222bd42fe0ebe64b92e
