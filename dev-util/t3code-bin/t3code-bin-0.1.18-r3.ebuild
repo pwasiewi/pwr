@@ -4,8 +4,8 @@
 EAPI=8
 
 # Based on gentoo-zh dev-util/t3code-bin-0.1.15, bumped to 0.1.18.
-# Differences: the setuid sandbox helper is optional (USE=suid), usage data is
-# off unless the user turns it on.
+# Differences: the setuid sandbox helper is optional (USE=suid), usage data and
+# T3 Code's own downloads are off unless the user turns them on.
 
 inherit desktop unpacker xdg
 
@@ -71,6 +71,25 @@ src_prepare() {
 	rm opt/t3code/resources/{app-update.yml,package-type,apparmor-profile} || die
 	use suid || rm opt/t3code/chrome-sandbox || die
 	sed -i 's|^Exec=.*|Exec=t3code %U|' usr/share/applications/t3code.desktop || die
+
+	# "Provider update checks" (Settings) starts switched off, and the launcher
+	# decides where the managed Codex lookup and the model price table come from:
+	# T3 Code's server is a Node process that Chromium's switches do not reach.
+	# Every replacement has the same length, so the offsets in the archive stay valid.
+	local asar=opt/t3code/resources/app.asar size off env
+	local id='[A-Za-z0-9_$]*'
+	size=$(stat -c %s ${asar}) || die
+	LC_ALL=C sed -i \
+		-e "s|\(enableProviderUpdateChecks: ${id}\.pipe(${id}(${id}(\)true)|\1!1  )|g" \
+		-e "s|\(enableProviderUpdateChecks:${id}\.pipe(${id}(${id}(\)!0)|\1!1)|g" \
+		-e 's|`https://registry\.npmjs\.org\(/@openai/codex/latest`\)|`${process.env.T3_NPM_BASE}\1|g' \
+		-e 's|`https://raw\.githubusercontent\.com\(/BerriAI/litellm/\)|`${process.env.T3_PRICE_TABLE_URL}\1|g' \
+		-e 's|`https://api\.github\.com\(/repos/BerriAI/litellm/\)|`${process.env.T3_GHUB}\1|g' \
+		${asar} || die
+	off=$(LC_ALL=C grep -aoE 'enableProviderUpdateChecks: ?[^ ,:]*\(!1 *\)\)\)' ${asar} | wc -l)
+	env=$(LC_ALL=C grep -aoE 'process\.env\.T3_(NPM_BASE|PRICE_TABLE_URL|GHUB)\}/' ${asar} | wc -l)
+	[[ ${off} -eq 4 && ${env} -eq 3 && $(stat -c %s ${asar}) -eq ${size} ]] ||
+		die "T3 Code changed (${off} of 4 defaults, ${env} of 3 URLs): review the no-download patch"
 }
 
 src_install() {
@@ -88,6 +107,23 @@ src_install() {
 		export T3CODE_TELEMETRY_ENABLED="\${T3CODE_TELEMETRY_ENABLED:-false}"
 		# OpenTelemetry traces: T3CODE_OTEL_SDK_DISABLED=false turns them on
 		export T3CODE_OTEL_SDK_DISABLED="\${T3CODE_OTEL_SDK_DISABLED:-true}"
+		# the same for the Claude Code sessions T3 Code starts
+		export DISABLE_TELEMETRY="\${DISABLE_TELEMETRY-1}"
+		export DISABLE_ERROR_REPORTING="\${DISABLE_ERROR_REPORTING-1}"
+		export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="\${CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC-1}"
+		# No Codex release lookup, model price table or spelling dictionaries behind
+		# the user's back; T3CODE_ALLOW_DOWNLOADS=1 lifts this.
+		if [ "\${T3CODE_ALLOW_DOWNLOADS:-0}" = 1 ]; then
+			export T3_NPM_BASE=https://registry.npmjs.org
+			export T3_PRICE_TABLE_URL=https://raw.githubusercontent.com
+			export T3_GHUB=https://api.github.com
+		else
+			export T3_NPM_BASE=https://127.0.0.1:9
+			export T3_PRICE_TABLE_URL=https://127.0.0.1:9
+			export T3_GHUB=https://127.0.0.1:9
+			rules="MAP *.gvt1.com ~NOTFOUND, MAP ingest.t3.codes ~NOTFOUND, MAP *.axiom.co ~NOTFOUND"
+			set -- "--host-resolver-rules=\${rules}" "\$@"
+		fi
 		exec "${EPREFIX}/opt/t3code/t3code" "\$@"
 	EOF
 	dobin "${T}"/t3code
@@ -103,4 +139,7 @@ pkg_postinst() {
 	elog "T3 Code starts agents with full access by default. To be asked instead, put"
 	elog "  {\"defaultRuntimeMode\":\"approval-required\"}"
 	elog "into ~/.t3/userdata/settings.json before the first start, or change it in Settings."
+	elog "Update checks for the agent programs are off (Settings can turn them on). The launcher"
+	elog "also blocks the Codex release lookup, the model price table (the usage page then shows"
+	elog "no costs) and spelling dictionaries; T3CODE_ALLOW_DOWNLOADS=1 allows them."
 }

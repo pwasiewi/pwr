@@ -172,7 +172,7 @@ drop!); LIVE: only -9999 here. `inst` = installed version::repo.
 | dev-util/skil-lock | 0.2.5 |  | ONLY | 1 | 0.2.5::pwr | github:skills-lock/skil-lock |
 | dev-util/skillspector-static | 2.13.7-r2 |  | ONLY | 2 | 2.13.7-r2::pwr | github:NVIDIA/SkillSpector |
 | dev-util/sqlfluff | 4.2.2 |  | ONLY |  | 4.2.2::pwr | pypi:sqlfluff |
-| dev-util/t3code-bin | 0.1.18-r2 |  | ONLY |  | 0.1.18-r2::pwr | github:pingdotgg/t3code |
+| dev-util/t3code-bin | 0.1.18-r3 |  | ONLY |  | 0.1.18-r2::pwr | github:pingdotgg/t3code |
 | dev-util/therock-bin | 7.14.0 |  | ONLY |  |  | github:ROCm/TheRock |
 | dev-util/tracee | +9999 |  | ONLY | 5 | 9999::pwr | github:aquasecurity/tracee |
 | dev-util/xrt | 2.23.0 +9999 |  | ONLY | 1 | 999999::pwr | github:Xilinx/XRT |
